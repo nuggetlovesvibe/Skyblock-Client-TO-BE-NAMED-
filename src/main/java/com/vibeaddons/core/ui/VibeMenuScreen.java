@@ -335,6 +335,15 @@ public class VibeMenuScreen extends VibeBaseScreen {
          c.hover += ((hover ? 1.0F : 0.0F) - c.hover) * Theme.lerp(this.dt, 18.0F);
          float l = c.lit;
          int r = Theme.radius() + 2;
+         if (Theme.style() == Theme.MODERN) {
+            // Modern card: soft translucent body, accent-tinted and outlined when on.
+            Draw.roundFill(g, x, y, c.w, CARD_H, r, mix(mix(0x12FFFFFF, 0x22FFFFFF, c.hover), Theme.accent(0.20F), l));
+            Draw.roundOutline(g, x, y, c.w, CARD_H, r, mix(mix(0x1AFFFFFF, 0x40FFFFFF, c.hover), Theme.accent(0.70F), l));
+         } else if (Theme.style() == Theme.PIXEL) {
+            // Pixel card: square-ish solid body, hard outline, purple-lit when on.
+            Draw.roundFill(g, x, y, c.w, CARD_H, r, mix(mix(0xD10C0C10, 0xD1201828, c.hover), mix(0xD10C0C10, Theme.accent(0.55F), 0.7F), l));
+            Draw.roundOutline(g, x, y, c.w, CARD_H, r, mix(0x40FFFFFF, Theme.accentLight(), l));
+         } else {
          // Bubble card: dark translucent body, soft light outline, accent glow + left bar when on.
          Draw.roundFill(g, x, y, c.w, CARD_H, r, mix(mix(0xA0101014, 0xB01A1A22, c.hover), mix(0xB0101014, Theme.accent(0.35F), 0.25F), l));
          if (l > 0.02F || c.hover > 0.02F) {
@@ -343,6 +352,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Draw.roundOutline(g, x, y, c.w, CARD_H, r, mix(mix(0x30FFFFFF, 0x60FFFFFF, c.hover), Theme.accent(0.85F), l));
          if (l > 0.02F) {
             g.fill(x + 1, y + r, x + 3, y + CARD_H - r, Theme.accent(l));
+         }
          }
          // Category dot.
          Draw.roundFill(g, x + 9, y + 9, 5, 5, 2, VibeScreen.alpha(c.feature.category.color, 0.55F + 0.45F * l));

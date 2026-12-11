@@ -15,6 +15,7 @@ public class MenuSettingsScreen extends VibeScreen {
    protected void buildRows() {
       Theme.Config c = Theme.get();
       this.rows.add(new Header("Look"));
+      this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
       this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
       this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
