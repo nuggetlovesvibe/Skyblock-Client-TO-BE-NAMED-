@@ -60,9 +60,12 @@ public final class Updater {
       return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
    }
 
-   /** Reads version.json and stores the newest version and jar name. Returns true if it is newer than this install. */
+   /**
+    * Reads version.json and stores the newest version and jar name. Returns true if it is newer than this install.
+    * The ?t= query makes GitHub's CDN skip its 5-minute cache, so a new release shows up immediately.
+    */
    private static boolean fetchLatest() throws Exception {
-      HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + "version.json"))
+      HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + "version.json?t=" + System.currentTimeMillis()))
          .timeout(Duration.ofSeconds(15L))
          .header("Cache-Control", "no-cache")
          .GET()
