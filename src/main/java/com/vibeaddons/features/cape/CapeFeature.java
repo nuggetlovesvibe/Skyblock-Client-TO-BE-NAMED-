@@ -248,6 +248,9 @@ public final class CapeFeature extends Feature {
       CapeConfig c = CapeConfig.get();
       c.setCrop(crop);
       c.save();
+      if (c.savedIndex() >= 0) {
+         this.saveCurrent();
+      }
       if (!c.url.isEmpty() && CapeLoader.sharedHost(c.url)) {
          this.upload(c.url);
       }
@@ -262,6 +265,59 @@ public final class CapeFeature extends Feature {
       this.retry(url);
       c.url = url;
       c.save();
+   }
+
+   // ---------- wardrobe ----------
+
+   /** Saves the cape you're wearing (link + fit) to the wardrobe, or updates its fit if already saved. */
+   public boolean saveCurrent() {
+      CapeConfig c = CapeConfig.get();
+      if (c.url.isEmpty()) {
+         return false;
+      }
+      int i = c.savedIndex();
+      CapeConfig.Saved s = i >= 0 ? c.saved.get(i) : new CapeConfig.Saved();
+      s.url = c.url;
+      s.cropX = c.cropX;
+      s.cropY = c.cropY;
+      s.cropW = c.cropW;
+      s.cropH = c.cropH;
+      if (i < 0) {
+         c.saved.add(s);
+      }
+      c.save();
+      return true;
+   }
+
+   /** Removes the cape you're wearing from the wardrobe (you keep wearing it). */
+   public void deleteCurrent() {
+      CapeConfig c = CapeConfig.get();
+      int i = c.savedIndex();
+      if (i >= 0) {
+         c.saved.remove(i);
+         c.save();
+      }
+   }
+
+   /** Puts on a saved cape locally. Call share() afterwards so others see it. */
+   public void wear(CapeConfig.Saved s) {
+      CapeConfig c = CapeConfig.get();
+      c.url = s.url;
+      c.cropX = s.cropX;
+      c.cropY = s.cropY;
+      c.cropW = s.cropW;
+      c.cropH = s.cropH;
+      c.save();
+   }
+
+   /** Uploads the cape you're wearing now (link + fit). */
+   public void share() {
+      String url = CapeConfig.get().url;
+      if (url.isEmpty() || CapeLoader.sharedHost(url)) {
+         this.upload(url);
+      } else {
+         this.syncStatus = "Only you see it (site not shared)";
+      }
    }
 
    private void upload(String url) {

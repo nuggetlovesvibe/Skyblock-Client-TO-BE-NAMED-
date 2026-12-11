@@ -43,7 +43,7 @@ import org.w3c.dom.Node;
 /** Turns a link (Discord, Giphy, Tenor, Imgur, any direct image) into cape textures. */
 public final class CapeLoader {
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
-   private static final int MAX_BYTES = 12 * 1024 * 1024;
+   private static final int MAX_BYTES = 28 * 1024 * 1024;
    private static final int MAX_SIDE = 256;
    private static final int MAX_FRAMES = 200;
    /** Hosts other players' capes may come from. The API enforces the same list. */
@@ -213,7 +213,7 @@ public final class CapeLoader {
          while ((n = in.read(buf)) > 0) {
             out.write(buf, 0, n);
             if (out.size() > MAX_BYTES) {
-               throw new Exception("file is over 12 MB");
+               throw new Exception("file is over 28 MB");
             }
          }
          return new Fetched(res.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT), out.toByteArray());
