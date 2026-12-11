@@ -38,7 +38,8 @@
 		"darkmode.HudDarkModeMixin",
 		"protectitem.KeyboardHandlerMixin",
 		"playeresp.PlayerEspMixin",
-		"customnames.FontNamesMixin"
+		"customnames.FontNamesMixin",
+		"cape.CapeLayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
