@@ -131,11 +131,11 @@ public final class MusicDisplay extends Feature {
    /** Cuts text to fit {@code max} pixels, adding "..." when it had to cut. */
    static String fit(String s, int max) {
       Font f = font();
-      if (f.width(s) <= max) {
+      if (com.vibeaddons.core.ui.Fonts.width(f, s) <= max) {
          return s;
       }
       int end = s.length();
-      while (end > 0 && f.width(s.substring(0, end) + "...") > max) {
+      while (end > 0 && com.vibeaddons.core.ui.Fonts.width(f, s.substring(0, end) + "...") > max) {
          end--;
       }
       return s.substring(0, end).trim() + "...";
@@ -176,19 +176,19 @@ public final class MusicDisplay extends Feature {
                NowPlaying.COVER_SIZE, NowPlaying.COVER_SIZE, NowPlaying.COVER_SIZE, NowPlaying.COVER_SIZE);
          } else {
             Draw.roundFill(g, x, cy, COVER, COVER, 3, 0xFF2A2433);
-            g.text(f, "♫", x + (COVER - f.width("♫")) / 2, cy + (COVER - 8) / 2, Colors.argb(c.barColor), true);
+            com.vibeaddons.core.ui.Fonts.text(g, f, "♫", x + (COVER - com.vibeaddons.core.ui.Fonts.width(f, "♫")) / 2, cy + (COVER - 8) / 2, Colors.argb(c.barColor), true);
          }
          x += COVER + 6;
       }
       int tw = WIDTH - x - PAD - 1;
       if (t == null) {
-         g.text(f, "§7" + NowPlaying.status(), x, (h - 8) / 2, -1, true);
+         com.vibeaddons.core.ui.Fonts.text(g, f, "§7" + NowPlaying.status(), x, (h - 8) / 2, -1, true);
          return;
       }
       int content = textLines(c) * 10 + (c.showBar ? 6 : 0) + (c.showTimes ? 10 : 0);
       int y = (h - content) / 2 + 1;
       String title = t.playing() ? t.title() : "❚❚ " + t.title();
-      g.text(f, fit(title, tw), x, y, t.playing() ? 0xFFFFFFFF : 0xFFBBBBBB, true);
+      com.vibeaddons.core.ui.Fonts.text(g, f, fit(title, tw), x, y, t.playing() ? 0xFFFFFFFF : 0xFFBBBBBB, true);
       y += 10;
       if (c.showArtist) {
          scrolling(g, c, t.artist().isEmpty() ? "Unknown artist" : t.artist(), x, y, tw, 0xFFAAAAAA);
@@ -210,10 +210,10 @@ public final class MusicDisplay extends Feature {
          y += 5;
       }
       if (c.showTimes) {
-         g.text(f, time(pos), x, y, 0xFFCCCCCC, true);
+         com.vibeaddons.core.ui.Fonts.text(g, f, time(pos), x, y, 0xFFCCCCCC, true);
          if (dur > 0L) {
             String left = "-" + time(dur - pos);
-            g.text(f, left, x + tw - f.width(left), y, 0xFFCCCCCC, true);
+            com.vibeaddons.core.ui.Fonts.text(g, f, left, x + tw - com.vibeaddons.core.ui.Fonts.width(f, left), y, 0xFFCCCCCC, true);
          }
       }
    }
@@ -225,9 +225,9 @@ public final class MusicDisplay extends Feature {
    /** Draws text that fits as-is; longer text slides right-to-left in a seamless loop (or gets "..." if scrolling is off). */
    private static void scrolling(GuiGraphicsExtractor g, MusicDisplayConfig c, String s, int x, int y, int w, int color) {
       Font f = font();
-      int sw = f.width(s);
+      int sw = com.vibeaddons.core.ui.Fonts.width(f, s);
       if (sw <= w || !c.scrollText) {
-         g.text(f, fit(s, w), x, y, color, true);
+         com.vibeaddons.core.ui.Fonts.text(g, f, fit(s, w), x, y, color, true);
          return;
       }
       int loop = sw + SCROLL_GAP;
@@ -235,8 +235,8 @@ public final class MusicDisplay extends Feature {
       long tInCycle = System.currentTimeMillis() % cycle;
       int off = tInCycle < SCROLL_PAUSE ? 0 : (int)((tInCycle - SCROLL_PAUSE) * SCROLL_SPEED / 1000.0F);
       g.enableScissor(x, y - 1, x + w, y + 9);
-      g.text(f, s, x - off, y, color, true);
-      g.text(f, s, x - off + loop, y, color, true);
+      com.vibeaddons.core.ui.Fonts.text(g, f, s, x - off, y, color, true);
+      com.vibeaddons.core.ui.Fonts.text(g, f, s, x - off + loop, y, color, true);
       g.disableScissor();
    }
 
@@ -268,14 +268,14 @@ public final class MusicDisplay extends Feature {
          int we = m.end();
          if (start < 0) {
             start = ws;
-         } else if (f.width(s.substring(start, we)) > max) {
+         } else if (com.vibeaddons.core.ui.Fonts.width(f, s.substring(start, we)) > max) {
             out.add(new int[]{start, end});
             start = ws;
          }
          // A single word too wide for a row: cut it by characters.
-         while (f.width(s.substring(start, we)) > max) {
+         while (com.vibeaddons.core.ui.Fonts.width(f, s.substring(start, we)) > max) {
             int cut = start + 1;
-            while (cut < we && f.width(s.substring(start, cut + 1)) <= max) {
+            while (cut < we && com.vibeaddons.core.ui.Fonts.width(f, s.substring(start, cut + 1)) <= max) {
                cut++;
             }
             out.add(new int[]{start, cut});
@@ -309,18 +309,18 @@ public final class MusicDisplay extends Feature {
       Font f = font();
       for (Row r : rows) {
          String s = r.text();
-         int sw = f.width(s);
+         int sw = com.vibeaddons.core.ui.Fonts.width(f, s);
          int x = c.lyricsCentered ? (LYRICS_WIDTH - sw) / 2 : PAD;
          if (r.sung() >= s.length()) {
-            g.text(f, s, x, y, r.color(), true);
+            com.vibeaddons.core.ui.Fonts.text(g, f, s, x, y, r.color(), true);
          } else {
-            g.text(f, s, x, y, r.rest(), true);
+            com.vibeaddons.core.ui.Fonts.text(g, f, s, x, y, r.rest(), true);
             int i = (int)r.sung();
-            int split = x + f.width(s.substring(0, i)) + Math.round((r.sung() - i) * f.width(s.substring(i, i + 1)));
+            int split = x + com.vibeaddons.core.ui.Fonts.width(f, s.substring(0, i)) + Math.round((r.sung() - i) * com.vibeaddons.core.ui.Fonts.width(f, s.substring(i, i + 1)));
             if (split > x) {
                // Paint the sung part over it, clipped so the colour sweeps smoothly across letters.
                g.enableScissor(x - 1, y - 1, split, y + 9);
-               g.text(f, s, x, y, r.color(), true);
+               com.vibeaddons.core.ui.Fonts.text(g, f, s, x, y, r.color(), true);
                g.disableScissor();
             }
          }

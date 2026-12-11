@@ -41,7 +41,7 @@ public final class HudMessage {
 
    /** Width of the box around a message before scaling. */
    private static int boxW(String t) {
-      return font().width(t) + 10;
+      return com.vibeaddons.core.ui.Fonts.width(font(), t) + 10;
    }
 
    private static int defaultX(int w, int boxW, float s) {
@@ -54,9 +54,9 @@ public final class HudMessage {
    }
 
    private static void drawBox(GuiGraphicsExtractor g, String t, float a) {
-      int tw = font().width(t);
+      int tw = com.vibeaddons.core.ui.Fonts.width(font(), t);
       Draw.roundFill(g, 0, 0, tw + 10, 14, 3, Math.round(a * 0x90) << 24);
-      g.text(font(), t, 5, 3, Math.max(8, Math.round(a * 255.0F)) << 24 | 0xFFFFFF, true);
+      com.vibeaddons.core.ui.Fonts.text(g, font(), t, 5, 3, Math.max(8, Math.round(a * 255.0F)) << 24 | 0xFFFFFF, true);
    }
 
    public static void register() {
