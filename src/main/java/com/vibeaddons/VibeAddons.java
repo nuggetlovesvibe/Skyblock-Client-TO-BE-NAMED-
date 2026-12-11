@@ -9,6 +9,7 @@ import com.vibeaddons.features.playerdisplay.PlayerDisplay;
 import com.vibeaddons.features.chatcommands.ChatCommands;
 import com.vibeaddons.features.commandkeybinds.CommandKeybinds;
 import com.vibeaddons.features.etherwarp.EtherwarpOverlay;
+import com.vibeaddons.features.corpseesp.CorpseEsp;
 import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -71,6 +72,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(ChatCommands.INSTANCE);
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      FeatureManager.register(CorpseEsp.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 

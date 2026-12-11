@@ -11,6 +11,9 @@ public final class Colors {
       0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF
    };
    public static final int DARK_GREEN = 2;
+   public static final int GOLD = 6;
+   public static final int GRAY = 7;
+   public static final int BLUE = 9;
    public static final int DARK_AQUA = 3;
    public static final int DARK_RED = 4;
    public static final int GREEN = 10;
