@@ -22,6 +22,6 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1
           timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --args="--quickPlaySingleplayer x" > client.log 2>&1 || true
           echo "===== mixin / error lines"
-          grep -nE "VIBE_AUDIT|Mixin|mixin|Exception|ERROR|FATAL|Caused by|Injection|vibeaddons" client.log | grep -vE "DEBUG|flite|text2speech|Narrator" | cut -c1-400 | head -150
+          grep -nE "VIBE_AUDIT|Mixin|mixin|Exception|ERROR|FATAL|Caused by|Injection|vibeaddons" client.log | grep -vE "DEBUG|flite|text2speech|Narrator|Force-loading" | cut -c1-400 | head -150
           echo "===== tail"; tail -40 client.log
           ls run/crash-reports 2>/dev/null && cat run/crash-reports/* | head -80 || true
