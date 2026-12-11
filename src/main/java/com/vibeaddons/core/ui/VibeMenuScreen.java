@@ -354,10 +354,17 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Theme.StyleDef st = Theme.styleDef();
          int body = mix(mix(st.body(), st.bodyHover(), c.hover), mix(st.body(), Theme.accent(st.onAlpha()), st.onMix()), l);
          Draw.roundFill(g, x, y, c.w, this.cardH, r, body);
+         // Hover highlight on top of the body, so it still shows when the module is on.
+         if (c.hover > 0.02F) {
+            Draw.roundFill(g, x, y, c.w, this.cardH, r, VibeScreen.alpha(0x16FFFFFF, c.hover));
+         }
          if (st.glow() && (l > 0.02F || c.hover > 0.02F)) {
             Draw.roundOutline(g, x - 1, y - 1, c.w + 2, this.cardH + 2, r + 1, VibeScreen.alpha(l > 0.5F ? Theme.accent(0.30F) : 0x18FFFFFF, Math.max(l, c.hover)));
          }
          int outline = mix(mix(st.outline(), st.outlineHover(), c.hover), Theme.accent(st.outlineOn()), l);
+         if (c.hover > 0.02F) {
+            outline = mix(outline, l > 0.5F ? Theme.accentLight() : 0x70FFFFFF, c.hover * 0.6F);
+         }
          if ((outline >>> 24) != 0) {
             Draw.roundOutline(g, x, y, c.w, this.cardH, r, outline);
          }
@@ -408,13 +415,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Fonts.text(g, f, none, this.cx + (this.cw - Fonts.width(f, none)) / 2, this.cy + 24, VibeScreen.TEXT_DIM, false);
       }
       g.disableScissor();
-      // Full description after hovering a card for a second, when the card cuts it off.
+      // Full description after hovering any card for a second.
       if (tipCard != null && System.currentTimeMillis() - tipCard.hoverSince >= 1000L) {
          String full = Draw.title(tipCard.feature.description);
-         List<String> shownDesc = tipCard.desc;
-         boolean cut = this.cardH < CARD_H || !Theme.get().descriptions || shownDesc == null
-            || String.join(" ", shownDesc).length() < full.length();
-         if (cut && !full.isBlank()) {
+         if (!full.isBlank()) {
             List<String> lines = this.wrap(full, 180, 8);
             int tw = 0;
             for (String ln : lines) {

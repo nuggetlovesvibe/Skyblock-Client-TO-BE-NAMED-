@@ -41,6 +41,15 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private final List<int[]> tabBoxes = new ArrayList<>();
    private final List<int[]> filterBoxes = new ArrayList<>();
    private long lastFrame = System.nanoTime();
+   private Feature tipFeature;
+   private long tipSince;
+   private Feature tipLinesFor;
+   private List<String> tipLines = List.of();
+   /** Cached per focused module (was a new settings screen every frame). */
+   private Feature settingsFor;
+   private boolean focusedHasSettings;
+   private Feature descFor;
+   private List<String> descLines = List.of();
    private float dt;
 
    public VibeTabsScreen(Screen parent) {
@@ -183,10 +192,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
          boolean on = fe.isEnabled();
          if (fe == focused) {
             Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, Theme.accent(0.18F));
-         } else if (i == hov) {
-            Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, 0x12FFFFFF);
          } else if (on) {
             g.fill(this.wx + 4, y, this.wx + LIST_W - 2, y + ROW_H - 1, Theme.accent(0.08F));
+         }
+         if (i == hov) {
+            Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, 0x16FFFFFF);
          }
          if (on) {
             g.fill(this.wx + 4, y, this.wx + 6, y + ROW_H - 1, Theme.accent());
@@ -197,6 +207,12 @@ public class VibeTabsScreen extends VibeBaseScreen {
          }
          Fonts.text(g, f, name, this.wx + 10, y + 4, on ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
          Fonts.text(g, f, "›", this.wx + LIST_W - 12, y + 4, LABEL, false);
+      }
+      // Full description after hovering a row for a second.
+      Feature hf = hov >= 0 ? this.shown.get(hov) : null;
+      if (hf != this.tipFeature) {
+         this.tipFeature = hf;
+         this.tipSince = System.currentTimeMillis();
       }
       if (this.shown.isEmpty()) {
          Fonts.text(g, f, "No modules here", this.wx + 10, this.listTop + 4, LABEL, false);
@@ -215,6 +231,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
       int dx = this.wx + LIST_W + 16;
       int dy = this.wy + TOP_H + SUB_H + 14;
       int dw = this.ww - LIST_W - 32;
+      this.drawTip(g, mx, my);
+      if (focused != this.settingsFor) {
+         this.settingsFor = focused;
+         this.focusedHasSettings = focused != null && focused.createSettingsScreen(null) != null;
+      }
       if (focused == null) {
          String hint = "Right-click a module to view its settings";
          Fonts.text(g, f, hint, dx + (dw - Fonts.width(f, hint)) / 2, this.wy + this.wh / 2 + 10, LABEL, false);
@@ -223,7 +244,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
       Fonts.text(g, f, Draw.title(focused.name), dx, dy, 0xFFFFFFFF, true);
       Fonts.text(g, f, focused.category.displayName, dx, dy + 12, VibeScreen.alpha(focused.category.color, 0.8F), false);
       int ly = dy + 28;
-      for (String line : this.wrap(Draw.title(focused.description), dw, 2)) {
+      if (this.descFor != focused) {
+         this.descFor = focused;
+         this.descLines = this.wrap(Draw.title(focused.description), dw, 2);
+      }
+      for (String line : this.descLines) {
          Fonts.text(g, f, line, dx, ly, VibeScreen.TEXT_DIM, false);
          ly += 10;
       }
@@ -235,12 +260,35 @@ public class VibeTabsScreen extends VibeBaseScreen {
       int sx = tb[0] + tb[2] - 24;
       Draw.roundFill(g, sx, tb[1] + 4, 16, 9, 4, on ? Theme.accent() : 0x33FFFFFF);
       Draw.roundFill(g, on ? sx + 8 : sx + 1, tb[1] + 5, 7, 7, 3, 0xFFFFFFFF);
-      if (focused.createSettingsScreen(null) != null) {
+      if (this.focusedHasSettings) {
          int[] ob = this.openBox();
          boolean ho = this.in(ob, mx, my);
          Draw.roundFill(g, ob[0], ob[1], ob[2], ob[3], r + 2, ho ? Theme.accent(0.45F) : Theme.accent(0.25F));
          String t = "Open settings  ›";
          Fonts.text(g, f, t, ob[0] + (ob[2] - Fonts.width(f, t)) / 2, ob[1] + 4, 0xFFFFFFFF, false);
+      }
+   }
+
+   private void drawTip(GuiGraphicsExtractor g, int mx, int my) {
+      if (this.tipFeature == null || System.currentTimeMillis() - this.tipSince < 1000L || this.tipFeature.description.isBlank()) {
+         return;
+      }
+      if (this.tipFeature != this.tipLinesFor) {
+         this.tipLinesFor = this.tipFeature;
+         this.tipLines = this.wrap(Draw.title(this.tipFeature.description), 180, 8);
+      }
+      int tw = 0;
+      for (String ln : this.tipLines) {
+         tw = Math.max(tw, Fonts.width(this.font, ln));
+      }
+      int th = this.tipLines.size() * 10 + 8;
+      int tx = Math.min(mx + 10, this.width - tw - 14);
+      int ty = Math.min(my + 10, this.height - th - 4);
+      g.nextStratum();
+      Draw.roundFill(g, tx, ty, tw + 12, th, 5, 0xF0101016);
+      Draw.roundOutline(g, tx, ty, tw + 12, th, 5, Theme.accent(0.6F));
+      for (int i = 0; i < this.tipLines.size(); i++) {
+         Fonts.text(g, this.font, this.tipLines.get(i), tx + 6, ty + 5 + i * 10, VibeScreen.TEXT, false);
       }
    }
 

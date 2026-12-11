@@ -45,6 +45,9 @@ public final class Theme {
       /** Fonts index; 0 = match the style. */
       public int font = Fonts.MATCH;
       public int background = GLASS;
+      /** Gradient background colours (Palette values). */
+      public int gradientTop = 17;
+      public int gradientBottom = 0;
       public int opacity = 92;
       public int radius = 6;
       public int dim = 35;
@@ -131,7 +134,7 @@ public final class Theme {
       int base = mix(0xFF0E0E13, accent() | 0xFF000000, 0.05F);
       switch (c.background) {
          case GALAXY -> AnimatedBackground.drawIn(g, x, y, w, h, withAlpha(0x000000, Math.min(0.92F, a * 0.85F)));
-         case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, accent(), 0.22F), a), withAlpha(base, a));
+         case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, Palette.argb(c.gradientTop), 0.55F), a), withAlpha(mix(base, Palette.argb(c.gradientBottom), 0.55F), a));
          default -> Draw.roundFill(g, x, y, w, h, r, withAlpha(base, a));
       }
       Draw.roundOutline(g, x, y, w, h, r, 0x24FFFFFF);

@@ -17,8 +17,8 @@ import net.minecraft.resources.Identifier;
  * Rendered at low resolution on a background thread, like the Galaxy Hand preview.
  */
 public final class AnimatedBackground {
-   private static final int W = 160;
-   private static final int H = 90;
+   private static final int W = 256;
+   private static final int H = 144;
    private static final Identifier ID = VibeAddons.id("dynamic/menu_background");
    private static DynamicTexture tex;
    private static Worker worker;
