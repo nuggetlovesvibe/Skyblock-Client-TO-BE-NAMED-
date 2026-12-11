@@ -39,7 +39,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
-| Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/vibe cape <link>` (`/vibe cape off` removes it). Synced through the Vibe API so other Vibe Addons users see it. |
+| Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/vibe cape <link>` (`/vibe cape off` removes it). The Cape settings screen has a fit editor: drag or zoom a box over the image to pick what shows on the cape. Synced through the Vibe API so other Vibe Addons users see it. |
 | Custom Names (`customnames`) | Visual | Names set on the Vibe dashboard (colours, `&#hex`, 2–3 colour gradients, styles) replace usernames in chat, tab, scoreboard, menus and above heads for everyone using the mod. Refreshes every 5 minutes. |
 
 Keybinds for all modules are in Controls > Vibe Addons.

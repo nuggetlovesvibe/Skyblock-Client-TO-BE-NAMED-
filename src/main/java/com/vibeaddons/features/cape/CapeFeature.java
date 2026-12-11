@@ -95,17 +95,37 @@ public final class CapeFeature extends Feature {
 
    // ---------- lookups used by the layer ----------
 
+   /** A player's cape image plus the part of it to show (null crop = default). */
+   public record View(CapeImage img, CapeCrop crop) {
+      /** {u0, u1, v0, v1} for the cape face. */
+      public float[] uv() {
+         int w = this.img.width;
+         int h = this.img.height;
+         CapeCrop c = this.crop == null ? CapeCrop.fill(w, h) : this.crop.clamp(w, h);
+         return c.uv(w, h);
+      }
+   }
+
    /** The cape to draw on this player, or null. */
-   public CapeImage imageFor(AvatarRenderState s) {
+   public View viewFor(AvatarRenderState s) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.level == null) {
          return null;
       }
       if (s.id == mc.player.getId()) {
-         return this.own();
+         CapeImage img = this.own();
+         return img == null ? null : new View(img, CapeConfig.get().crop());
+      }
+      if (!CapeConfig.get().showOthers) {
+         return null;
       }
       Entity e = mc.level.getEntity(s.id);
-      return e == null ? null : this.forPlayer(e.getUUID());
+      String url = e == null ? null : this.synced.get(e.getUUID());
+      if (url == null) {
+         return null;
+      }
+      String base = CapeCrop.base(url);
+      return CapeLoader.sharedHost(base) ? new View(this.image(base), CapeCrop.parse(url)) : null;
    }
 
    /** True when a Vibe cape is ready to draw on this player, so the vanilla cape should be hidden. */
@@ -114,8 +134,8 @@ public final class CapeFeature extends Feature {
          if (s.isInvisible || !this.isEnabled()) {
             return false;
          }
-         CapeImage img = this.imageFor(s);
-         return img != null && img.state == CapeImage.State.READY && img.frames() > 0;
+         View v = this.viewFor(s);
+         return v != null && v.img().state == CapeImage.State.READY && v.img().frames() > 0;
       } catch (Throwable t) {
          return false;
       }
@@ -124,14 +144,6 @@ public final class CapeFeature extends Feature {
    public CapeImage own() {
       String url = CapeConfig.get().url;
       return url.isEmpty() ? null : this.image(url);
-   }
-
-   public CapeImage forPlayer(UUID id) {
-      if (!CapeConfig.get().showOthers) {
-         return null;
-      }
-      String url = this.synced.get(id);
-      return url == null || !CapeLoader.sharedHost(url) ? null : this.image(url);
    }
 
    private CapeImage image(String url) {
@@ -231,8 +243,19 @@ public final class CapeFeature extends Feature {
       }));
    }
 
+   /** Saves a new crop from the editor and shares it. */
+   public void saveCrop(CapeCrop crop) {
+      CapeConfig c = CapeConfig.get();
+      c.setCrop(crop);
+      c.save();
+      if (!c.url.isEmpty() && CapeLoader.sharedHost(c.url)) {
+         this.upload(c.url);
+      }
+   }
+
    private void apply(String url) {
       CapeConfig c = CapeConfig.get();
+      c.setCrop(null);
       if (!c.url.isEmpty() && !c.url.equals(url)) {
          this.retry(c.url);
       }
@@ -252,7 +275,8 @@ public final class CapeFeature extends Feature {
       JsonObject body = new JsonObject();
       body.addProperty("key", key);
       body.addProperty("uuid", mc.player.getUUID().toString());
-      body.addProperty("url", url);
+      CapeCrop crop = CapeConfig.get().crop();
+      body.addProperty("url", url.isEmpty() || crop == null ? url : url + crop.suffix());
       HttpRequest req = HttpRequest.newBuilder(URI.create(API + "cape")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
