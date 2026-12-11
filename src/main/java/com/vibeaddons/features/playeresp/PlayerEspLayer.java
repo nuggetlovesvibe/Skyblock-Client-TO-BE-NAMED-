@@ -31,7 +31,7 @@ public final class PlayerEspLayer extends RenderLayer<AvatarRenderState, PlayerM
             }
 
             Entity var8 = var7.level.getEntity(var4.id);
-            if (var8 == null || !PlayerEspFeature.shouldOutline(var8)) {
+            if (var8 == null || !PlayerEspConfig.get().modelFill || !PlayerEspFeature.shouldOutline(var8)) {
                return;
             }
 

@@ -1,12 +1,20 @@
 package com.vibeaddons.features.playeresp;
 
 import com.vibeaddons.core.JsonConfig;
+import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 public class PlayerEspScreen extends VibeScreen {
    public PlayerEspScreen(Screen parent) {
       super("Player ESP", parent);
+   }
+
+   private static final String[] COLORS = new String[Colors.NAMES.length + 1];
+
+   static {
+      COLORS[0] = "Galaxy (animated)";
+      System.arraycopy(Colors.NAMES, 0, COLORS, 1, Colors.NAMES.length);
    }
 
    @Override
@@ -22,6 +30,13 @@ public class PlayerEspScreen extends VibeScreen {
             this.minecraft.getConnection().sendCommand("party list");
          }
       }));
+      this.rows.add(new Header("Style"));
+      this.rows.add(new Dropdown("Color", COLORS, () -> c.color, v -> c.color = v));
+      this.rows.add(new Toggle("Glow outline", () -> c.glow, v -> c.glow = v));
+      this.rows.add(new Toggle("Model fill", () -> c.modelFill, v -> c.modelFill = v));
+      this.rows.add(new Toggle("Box", () -> c.box, v -> c.box = v));
+      this.rows.add(new Toggle("Fill box", () -> c.boxFill, v -> c.boxFill = v));
+      this.rows.add(new Slider("Box line width", 1.0, 6.0, 0.5, () -> c.boxLineWidth, v -> c.boxLineWidth = (float)v, v -> String.format("%.1f", v)));
    }
 
    @Override
