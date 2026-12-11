@@ -85,6 +85,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.kippyhat.KippyHatFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.cape.CapeFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.customnames.CustomNames.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.armorhider.ArmorHider.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 

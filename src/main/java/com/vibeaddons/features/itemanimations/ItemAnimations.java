@@ -152,7 +152,7 @@ public final class ItemAnimations extends Feature {
    }
 
    public static void applyScale(PoseStack pose, ItemStack stack) {
-      if (isMap(stack) || !active()) {
+      if (stack != null && stack.isEmpty() || isMap(stack) || !active()) {
          return;
       }
       float s = (float)Math.pow(2.0, c().scale);
@@ -191,7 +191,7 @@ public final class ItemAnimations extends Feature {
    }
 
    public static void applyThirdPerson(PoseStack pose, int playerId, ItemStack stack) {
-      if (!shouldApplyThirdPerson(playerId) || isMap(stack)) {
+      if (!shouldApplyThirdPerson(playerId) || isMap(stack) || stack != null && stack.isEmpty()) {
          return;
       }
       applyTransformations(pose);

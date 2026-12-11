@@ -3,9 +3,14 @@ package com.vibeaddons.features.playeresp;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.features.galaxyhand.GalaxySettings;
+import com.vibeaddons.core.util.PartyTracker;
 import java.awt.Color;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +49,13 @@ public final class PlayerEspFeature extends Feature {
       return 0xFFFF77FF;
    }
 
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new PlayerEspScreen(parent);
+   }
+
    public void init() {
+      PlayerEspConfig.get();
       LivingEntityRenderLayerRegistrationCallback.EVENT.register((LivingEntityRenderLayerRegistrationCallback)(var0, var1, var2, var3) -> {
          if (var1 instanceof AvatarRenderer var4) {
             var2.register(new PlayerEspLayer(var4));
@@ -56,13 +67,51 @@ public final class PlayerEspFeature extends Feature {
       try {
          if (var0 instanceof Player && INSTANCE.isEnabled()) {
             Minecraft var1 = Minecraft.getInstance();
-            return var1.player != null && var0 != var1.player ? var0.getUUID().version() == 4 && !var0.isSpectator() : false;
+            return var1.player != null && var0 != var1.player && var0.getUUID().version() == 4 && !var0.isSpectator() && targeted(var0.getName().getString());
          } else {
             return false;
          }
       } catch (Throwable var2) {
          return false;
       }
+   }
+
+   private static String cachedRaw;
+   private static Set<String> cachedNames = Set.of();
+
+   private static Set<String> names() {
+      String raw = PlayerEspConfig.get().names;
+      if (!raw.equals(cachedRaw)) {
+         Set<String> set = new HashSet<>();
+         for (String n : raw.split("[,\\s]+")) {
+            if (!n.isEmpty()) {
+               set.add(n.toLowerCase(Locale.ROOT));
+            }
+         }
+         cachedNames = set;
+         cachedRaw = raw;
+      }
+      return cachedNames;
+   }
+
+   /** Names typed in the settings, plus party members when Party ESP is on. With neither, every player. */
+   private static boolean targeted(String name) {
+      PlayerEspConfig c = PlayerEspConfig.get();
+      Set<String> names = names();
+      if (names.isEmpty() && !c.partyEsp) {
+         return true;
+      }
+      if (names.contains(name.toLowerCase(Locale.ROOT))) {
+         return true;
+      }
+      if (c.partyEsp) {
+         for (String m : PartyTracker.MEMBERS) {
+            if (m.equalsIgnoreCase(name)) {
+               return true;
+            }
+         }
+      }
+      return false;
    }
 
    public static int colour() {

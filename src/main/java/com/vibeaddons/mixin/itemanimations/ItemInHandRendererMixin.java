@@ -70,7 +70,7 @@ public abstract class ItemInHandRendererMixin {
 
    @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
    private void vibe$transform(CallbackInfo ci, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
-      if (!ItemAnimations.isMap(stack)) {
+      if (!stack.isEmpty() && !ItemAnimations.isMap(stack)) {
          ItemAnimations.applyTransformations(pose);
       }
    }
