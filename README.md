@@ -23,6 +23,7 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 |---|---|---|
 | Galaxy Hand (`galaxyhand`) | Cosmetic | Animated galaxy texture on your hand and held items. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. Port of SkyHanni's Tunnel Maps (Thunderblade73 and the SkyHanni contributors), LGPL-2.1: see `features/tunnelmaps/LICENSE-LGPL-2.1.txt`. |
+| Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. Port of quoi! by jcnlk, GPL-3.0: see `features/renderoptimiser/LICENSE-GPL-3.0.txt`. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

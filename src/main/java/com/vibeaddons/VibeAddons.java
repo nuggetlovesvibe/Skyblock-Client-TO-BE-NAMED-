@@ -3,6 +3,7 @@ package com.vibeaddons;
 import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.VibeCommand;
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
+import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
 import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -48,6 +49,7 @@ public final class VibeAddons implements ClientModInitializer {
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
+      FeatureManager.register(RenderOptimiser.INSTANCE);
 
       FeatureManager.init();
       VibeCommand.register();

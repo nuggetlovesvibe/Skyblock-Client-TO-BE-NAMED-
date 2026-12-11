@@ -42,7 +42,7 @@ public final class Area {
    }
 
    /** Strips colour codes and anything that isn't a letter, digit, space or common punctuation (icons, padding glyphs). */
-   static String plain(String s) {
+   public static String plain(String s) {
       String t = Graph.clean(s);
       StringBuilder b = new StringBuilder(t.length());
       for (int i = 0; i < t.length(); i++) {
@@ -56,7 +56,7 @@ public final class Area {
       return b.toString().replaceAll("\\s+", " ").trim();
    }
 
-   static List<String> sidebarLines() {
+   public static List<String> sidebarLines() {
       List<String> out = new ArrayList<>();
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null) {
