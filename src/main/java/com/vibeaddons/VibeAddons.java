@@ -8,6 +8,7 @@ import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import com.vibeaddons.core.ui.Draw;
+import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.update.UpdatePopup;
 import com.vibeaddons.core.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
@@ -51,6 +52,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.init();
       VibeCommand.register();
       UpdatePopup.register();
+      HudMessage.register();
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, 344, KEY_CATEGORY));
@@ -71,8 +73,7 @@ public final class VibeAddons implements ClientModInitializer {
          }
          if (Updater.state() == Updater.State.AVAILABLE && !announced && client.player != null) {
             announced = true;
-            client.player.sendOverlayMessage(Component.literal(
-               Draw.title("§dVibe Addons V" + Updater.latestVersion() + " is out §7- open any menu or /vibe update")));
+            HudMessage.show(Draw.title("§dVibe Addons V" + Updater.latestVersion() + " is out §7- open any menu or /vibe update"), 8000L);
          }
       });
    }

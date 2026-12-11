@@ -97,6 +97,16 @@ public final class TunnelMapsFeature extends Feature {
    }
 
    @Override
+   public String icon() {
+      return "⛏";
+   }
+
+   @Override
+   public int iconColor() {
+      return 0xFF7FE3F0;
+   }
+
+   @Override
    public Screen createSettingsScreen(Screen parent) {
       return new TunnelMapsScreen(parent);
    }

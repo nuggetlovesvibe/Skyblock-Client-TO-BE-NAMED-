@@ -28,8 +28,8 @@ public class TunnelMapsScreen extends VibeScreen {
       this.rows.add(new Toggle("Distance at first", () -> c.distanceFirst, v -> c.distanceFirst = v));
       this.rows.add(new Toggle("Compact gemstone", () -> c.compactGemstone, v -> c.compactGemstone = v));
       this.rows.add(new Toggle("Exclude fairy", () -> c.excludeFairy, v -> c.excludeFairy = v));
-      this.rows.add(new Slider("List position X", 0.0, 400.0, 1.0, () -> c.listX, v -> c.listX = (int)v, v -> String.valueOf(Math.round(v))));
-      this.rows.add(new Slider("List position Y", 0.0, 300.0, 1.0, () -> c.listY, v -> c.listY = (int)v, v -> String.valueOf(Math.round(v))));
+      this.rows.add(new Link("Move / resize list", () -> Math.round(c.listScale * 100) + "%", () -> new TunnelMapsEditorScreen(this)));
+      this.rows.add(new Toggle("Hint outside tunnels", () -> c.areaHint, v -> c.areaHint = v));
    }
 
    private int pathColorIndex() {
@@ -63,6 +63,8 @@ public class TunnelMapsScreen extends VibeScreen {
       c.excludeFairy = d.excludeFairy;
       c.listX = d.listX;
       c.listY = d.listY;
+      c.listScale = d.listScale;
+      c.areaHint = d.areaHint;
       return true;
    }
 

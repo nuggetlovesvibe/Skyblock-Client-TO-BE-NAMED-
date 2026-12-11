@@ -50,6 +50,16 @@ public final class GalaxyHandFeature extends Feature {
    }
 
    @Override
+   public String icon() {
+      return "✦";
+   }
+
+   @Override
+   public int iconColor() {
+      return 0xFFC9A0FF;
+   }
+
+   @Override
    public Screen createSettingsScreen(Screen parent) {
       return new GalaxyScreen(parent);
    }
