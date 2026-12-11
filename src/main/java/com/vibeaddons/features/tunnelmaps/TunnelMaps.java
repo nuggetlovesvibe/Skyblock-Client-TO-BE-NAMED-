@@ -24,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 public final class TunnelMaps {
-   private static final String GRAPH_URL = "https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/island_graphs/GLACITE_TUNNELS.json";
    static final Pattern COLLECTOR = Pattern.compile("(?<what>\\w+(?: \\w+)?) Collector");
    static final Pattern GLACITE_REWARD = Pattern.compile("- [\\d,]+ Glacite Powder");
    static final Pattern INVALID_GOAL = Pattern.compile("Glacite|Scrap");
@@ -55,6 +54,7 @@ public final class TunnelMaps {
    private TunnelMaps() {
    }
 
+   /** Loads the Glacite Tunnels map bundled in the jar. No downloads, no other mods. */
    public static void loadGraph() {
       try (InputStream in = TunnelMaps.class.getResourceAsStream("/assets/vibeaddons/tunnelmaps/GLACITE_TUNNELS.json")) {
          if (in != null) {
@@ -64,31 +64,6 @@ public final class TunnelMaps {
          TunnelMapsFeature.LOGGER.warn("Couldn't load bundled Glacite Tunnels map", var5);
       }
 
-      Thread th = new Thread(
-         () -> {
-            try {
-               HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).build();
-               HttpResponse<String> res = client.send(
-                  HttpRequest.newBuilder(
-                        URI.create("https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/island_graphs/GLACITE_TUNNELS.json")
-                     )
-                     .timeout(Duration.ofSeconds(20L))
-                     .GET()
-                     .build(),
-                  BodyHandlers.ofString()
-               );
-               if (res.statusCode() == 200) {
-                  Graph g = Graph.parse(res.body());
-                  Minecraft.getInstance().execute(() -> setGraph(g));
-               }
-            } catch (Exception var3) {
-               TunnelMapsFeature.LOGGER.info("Using bundled Glacite Tunnels map ({})", var3.toString());
-            }
-         },
-         "Tunnel Maps graph download"
-      );
-      th.setDaemon(true);
-      th.start();
    }
 
    static void setGraph(Graph g) {
