@@ -38,8 +38,7 @@
 		"darkmode.HudDarkModeMixin",
 		"protectitem.KeyboardHandlerMixin",
 		"playeresp.PlayerEspMixin",
-		"customnames.GuiTextNamesMixin",
-		"customnames.NameTagNamesMixin"
+		"customnames.FontNamesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
