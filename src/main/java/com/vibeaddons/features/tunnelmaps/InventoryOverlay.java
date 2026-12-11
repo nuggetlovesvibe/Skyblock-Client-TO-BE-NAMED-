@@ -39,8 +39,10 @@ public final class InventoryOverlay {
                if (!TunnelMaps.isEnabled()) {
                   return true;
                } else {
+                  double lx = toLocalX(e.x());
+                  double ly = toLocalY(e.y());
                   for (InventoryOverlay.Entry en : entries) {
-                     if (e.x() >= en.x && e.x() < en.x + en.w && e.y() >= en.y && e.y() < en.y + en.h) {
+                     if (lx >= en.x && lx < en.x + en.w && ly >= en.y && ly < en.y + en.h) {
                         Runnable r = e.button() == 1 && en.right != null ? en.right : en.left;
                         if (r != null) {
                            r.run();
@@ -128,15 +130,12 @@ public final class InventoryOverlay {
       }
    }
 
-   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my, float pt) {
-      if (!TunnelMaps.isEnabled()) {
-         entries = List.of();
-      } else {
-         Font font = Minecraft.getInstance().font;
+   /** Builds the destination list in local coordinates (top-left at 0,0, before position and scale). */
+   static List<InventoryOverlay.Entry> buildEntries(Font font) {
          TunnelMapsConfig c = TunnelMapsConfig.get();
          List<InventoryOverlay.Entry> list = new ArrayList<>();
-         int x = c.listX;
-         int y = c.listY;
+         int x = 0;
+         int y = 0;
          int lh = 11;
          if (TunnelMaps.active.isEmpty()) {
             y += 20;
@@ -209,34 +208,81 @@ public final class InventoryOverlay {
             y += lh;
          }
 
-         entries = list;
-         InventoryOverlay.Entry hovered = null;
+         return list;
+   }
 
-         for (InventoryOverlay.Entry e : list) {
-            boolean hover = (e.left != null || e.right != null) && mx >= e.x && mx < e.x + e.w && my >= e.y && my < e.y + e.h;
-            if (hover) {
-               hovered = e;
-               g.fill(e.x - 1, e.y - 1, e.x + e.w + 1, e.y + e.h - 1, 1090519039);
-            }
-
-            g.text(font, e.text, e.x, e.y, -1, true);
+   /** Draws entries at the configured position and scale. Returns the hovered entry, if any. */
+   static InventoryOverlay.Entry drawEntries(GuiGraphicsExtractor g, Font font, List<InventoryOverlay.Entry> list, int mx, int my, boolean highlight) {
+      TunnelMapsConfig c = TunnelMapsConfig.get();
+      double lx = toLocalX(mx);
+      double ly = toLocalY(my);
+      InventoryOverlay.Entry hovered = null;
+      g.pose().pushMatrix();
+      g.pose().translate(c.listX, c.listY);
+      g.pose().scale(c.listScale, c.listScale);
+      for (InventoryOverlay.Entry e : list) {
+         boolean hover = highlight && (e.left != null || e.right != null) && lx >= e.x && lx < e.x + e.w && ly >= e.y && ly < e.y + e.h;
+         if (hover) {
+            hovered = e;
+            g.fill(e.x - 1, e.y - 1, e.x + e.w + 1, e.y + e.h - 1, 1090519039);
          }
+         g.text(font, e.text, e.x, e.y, -1, true);
+      }
+      g.pose().popMatrix();
+      return hovered;
+   }
 
-         if (hovered != null && hovered.tip != null) {
-            String[] tl = hovered.tip.split("\n");
-            int tw = 0;
+   static double toLocalX(double mx) {
+      TunnelMapsConfig c = TunnelMapsConfig.get();
+      return (mx - c.listX) / c.listScale;
+   }
 
-            for (String s : tl) {
-               tw = Math.max(tw, font.width(s));
-            }
+   static double toLocalY(double my) {
+      TunnelMapsConfig c = TunnelMapsConfig.get();
+      return (my - c.listY) / c.listScale;
+   }
 
-            int tx = mx + 10;
-            int ty = my - 4;
-            Draw.roundFill(g, tx - 4, ty - 4, tw + 8, tl.length * 10 + 6, 3, -267386864);
+   /** Bounds of the list on screen: {x, y, w, h}. */
+   static int[] bounds(List<InventoryOverlay.Entry> list) {
+      TunnelMapsConfig c = TunnelMapsConfig.get();
+      int w = 0;
+      int h = 0;
+      for (InventoryOverlay.Entry e : list) {
+         w = Math.max(w, e.x + e.w);
+         h = Math.max(h, e.y + e.h);
+      }
+      return new int[]{c.listX, c.listY, Math.round(w * c.listScale), Math.round(h * c.listScale)};
+   }
 
-            for (int i = 0; i < tl.length; i++) {
-               g.text(font, tl[i], tx, ty + i * 10, -1, true);
-            }
+   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my, float pt) {
+      Font font = Minecraft.getInstance().font;
+      if (!TunnelMaps.isEnabled()) {
+         entries = List.of();
+         if (TunnelMapsFeature.INSTANCE.isEnabled() && TunnelMapsConfig.get().areaHint) {
+            String area = Area.current();
+            String hint = "§7Tunnel Maps: §8only in the Glacite Tunnels" + (area.isEmpty() ? "" : " §8(you're in: " + area + ")");
+            g.pose().pushMatrix();
+            g.pose().translate(TunnelMapsConfig.get().listX, TunnelMapsConfig.get().listY);
+            g.pose().scale(TunnelMapsConfig.get().listScale, TunnelMapsConfig.get().listScale);
+            g.text(font, hint, 0, 0, -1, true);
+            g.pose().popMatrix();
+         }
+         return;
+      }
+      List<InventoryOverlay.Entry> list = buildEntries(font);
+      entries = list;
+      InventoryOverlay.Entry hovered = drawEntries(g, font, list, mx, my, true);
+      if (hovered != null && hovered.tip != null) {
+         String[] tl = hovered.tip.split("\n");
+         int tw = 0;
+         for (String s : tl) {
+            tw = Math.max(tw, font.width(s));
+         }
+         int tx = mx + 10;
+         int ty = my - 4;
+         Draw.roundFill(g, tx - 4, ty - 4, tw + 8, tl.length * 10 + 6, 3, -267386864);
+         for (int i = 0; i < tl.length; i++) {
+            g.text(font, tl[i], tx, ty + i * 10, -1, true);
          }
       }
    }
@@ -245,6 +291,6 @@ public final class InventoryOverlay {
       return new InventoryOverlay.Entry(x, y, font.width(s), 10, s, left, right, tip);
    }
 
-   private record Entry(int x, int y, int w, int h, String text, Runnable left, Runnable right, String tip) {
+   record Entry(int x, int y, int w, int h, String text, Runnable left, Runnable right, String tip) {
    }
 }

@@ -93,8 +93,32 @@ public abstract class VibeScreen extends Screen {
       return false;
    }
 
+   /** Default: the shared animated galaxy backdrop (random look per menu opening). */
    protected void drawScreenBackground(GuiGraphicsExtractor g) {
-      g.fill(0, 0, this.width, this.height, BG);
+      AnimatedBackground.draw(g, this.width, this.height);
+   }
+
+   private boolean bgAcquired;
+
+   @Override
+   public void added() {
+      super.added();
+      if (!(this.parent instanceof VibeScreen)) {
+         AnimatedBackground.reroll();
+      }
+      if (!this.bgAcquired) {
+         this.bgAcquired = true;
+         AnimatedBackground.acquire();
+      }
+   }
+
+   @Override
+   public void removed() {
+      if (this.bgAcquired) {
+         this.bgAcquired = false;
+         AnimatedBackground.release();
+      }
+      super.removed();
    }
 
    @Override
