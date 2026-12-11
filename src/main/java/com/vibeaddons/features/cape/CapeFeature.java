@@ -237,7 +237,7 @@ public final class CapeFeature extends Feature {
          if (CapeLoader.sharedHost(url)) {
             this.upload(url);
          } else {
-            this.syncStatus = "Only you see it (site not shared)";
+            this.syncStatus = "Only you (site not shared)";
             say("§eOnly you will see this one. §7Other players only load capes from Discord, Giphy, Tenor, Imgur, Catbox, Gyazo, Postimg, ImgBB, GitHub, Pinterest, Reddit, Imgbox, Gifer, Tumblr or Klipy links.");
          }
       }));
@@ -316,7 +316,7 @@ public final class CapeFeature extends Feature {
       if (url.isEmpty() || CapeLoader.sharedHost(url)) {
          this.upload(url);
       } else {
-         this.syncStatus = "Only you see it (site not shared)";
+         this.syncStatus = "Only you (site not shared)";
       }
    }
 
@@ -324,7 +324,7 @@ public final class CapeFeature extends Feature {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
       if (mc.player == null || key.isEmpty()) {
-         this.syncStatus = "Not synced (no license key)";
+         this.syncStatus = "Not shared (no key)";
          return;
       }
       this.syncStatus = "Syncing...";
@@ -337,7 +337,7 @@ public final class CapeFeature extends Feature {
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {
-            this.syncStatus = "Sync failed (offline)";
+            this.syncStatus = "Offline";
             say("§cCouldn't reach the Vibe server, only you see your cape for now.");
             return;
          }
@@ -351,10 +351,10 @@ public final class CapeFeature extends Feature {
             error = "HTTP " + res.statusCode();
          }
          if (res.statusCode() == 200 && error.isEmpty()) {
-            this.syncStatus = url.isEmpty() ? "Removed for everyone" : "Synced, others see it within 5 min";
+            this.syncStatus = url.isEmpty() ? "Removed" : "Shared";
             this.nextFetch = 0L;
          } else {
-            this.syncStatus = "Sync failed: " + error;
+            this.syncStatus = "Failed: " + error;
             say("§cCape not shared: " + error);
          }
       });

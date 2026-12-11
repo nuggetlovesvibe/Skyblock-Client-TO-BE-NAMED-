@@ -23,8 +23,13 @@ abstract class CapeBaseScreen extends VibeScreen {
 
       @Override
       protected String value() {
+         // Keep the value clear of the label on the left.
          String v = this.value.get();
-         return v.length() > 34 ? v.substring(0, 33) + "…" : v;
+         int room = this.w - 24 - CapeBaseScreen.this.font.width(this.label);
+         while (v.length() > 1 && CapeBaseScreen.this.font.width(v) > room) {
+            v = v.substring(0, v.length() - 2) + "…";
+         }
+         return v;
       }
 
       @Override
