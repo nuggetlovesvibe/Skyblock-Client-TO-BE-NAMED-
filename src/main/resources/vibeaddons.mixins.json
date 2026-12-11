@@ -40,7 +40,8 @@
 		"playeresp.PlayerEspMixin",
 		"customnames.FontNamesMixin",
 		"cape.CapeLayerMixin",
-		"armorhider.ArmorHiderMixin"
+		"armorhider.ArmorHiderMixin",
+		"playerscale.LivingEntityRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
