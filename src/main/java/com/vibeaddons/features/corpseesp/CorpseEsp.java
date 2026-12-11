@@ -81,7 +81,7 @@ public final class CorpseEsp extends Feature {
             return -1;
          }
          Type t = INSTANCE.found.get(e);
-         return t == null ? -1 : Colors.RGB[t.kind().apply(c()).color];
+         return t == null ? -1 : com.vibeaddons.core.ui.Palette.rgb(t.kind().apply(c()).color);
       } catch (Throwable t) {
          return -1;
       }

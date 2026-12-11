@@ -2,7 +2,6 @@ package com.vibeaddons.features.playerdisplay;
 
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.hud.HudEditorScreen;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -11,14 +10,10 @@ public class PlayerDisplayScreen extends VibeScreen {
       super("Player Display", parent);
    }
 
-   private static String color(double v) {
-      int i = (int)Math.round(v);
-      return "§" + Integer.toHexString(i) + Colors.NAMES[i];
-   }
 
    private void hud(String name, PlayerDisplayConfig.Hud h) {
       this.rows.add(new Toggle("Show " + name, () -> h.show, v -> h.show = v));
-      this.rows.add(new Slider(name + " color", 0.0, 15.0, 1.0, () -> h.color, v -> h.color = (int)Math.round(v), PlayerDisplayScreen::color));
+      this.rows.add(new ColorPicker(name + " color", () -> h.color, v -> h.color = v));
    }
 
    @Override

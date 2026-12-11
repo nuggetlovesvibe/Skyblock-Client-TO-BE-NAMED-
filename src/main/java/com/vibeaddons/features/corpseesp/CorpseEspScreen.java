@@ -1,7 +1,6 @@
 package com.vibeaddons.features.corpseesp;
 
 import com.vibeaddons.core.JsonConfig;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -10,14 +9,10 @@ public class CorpseEspScreen extends VibeScreen {
       super("Corpse ESP", parent);
    }
 
-   private static String color(double v) {
-      int i = (int)Math.round(v);
-      return "§" + Integer.toHexString(i) + Colors.NAMES[i];
-   }
 
    private void kind(String name, CorpseEspConfig.Kind k) {
       this.rows.add(new Toggle("Show " + name, () -> k.show, v -> k.show = v));
-      this.rows.add(new Slider(name + " color", 0.0, 15.0, 1.0, () -> k.color, v -> k.color = (int)Math.round(v), CorpseEspScreen::color));
+      this.rows.add(new ColorPicker(name + " color", () -> k.color, v -> k.color = v));
    }
 
    @Override

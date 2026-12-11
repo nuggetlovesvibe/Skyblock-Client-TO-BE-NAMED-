@@ -21,7 +21,7 @@ public class TunnelMapsScreen extends VibeScreen {
       this.rows.add(new Toggle("Left click pigeon", () -> c.leftClickPigeon, v -> c.leftClickPigeon = v));
       this.rows.add(new Header("Path"));
       this.rows.add(new Toggle("Dynamic path color", () -> c.dynamicPathColor, v -> c.dynamicPathColor = v));
-      this.rows.add(new Dropdown("Path color", TunnelMapsConfig.PATH_COLOR_NAMES, this::pathColorIndex, i -> c.pathColor = TunnelMapsConfig.PATH_COLORS[i]));
+      this.rows.add(new ColorPicker("Path color", false, () -> com.vibeaddons.core.ui.Palette.nearest(c.pathColor & 0xFFFFFF), i -> c.pathColor = com.vibeaddons.core.ui.Palette.argb(i)));
       this.rows.add(new Slider("Path width", 1.0, 15.0, 1.0, () -> c.pathWidth, v -> c.pathWidth = (float)v, v -> String.valueOf(Math.round(v))));
       this.rows.add(new Slider("Text size", 0.5, 2.5, 0.1, () -> c.textSize, v -> c.textSize = (float)v, v -> String.format("%.1f", v)));
       this.rows.add(new Header("Destination list"));
@@ -32,14 +32,6 @@ public class TunnelMapsScreen extends VibeScreen {
       this.rows.add(new Toggle("Hint outside tunnels", () -> c.areaHint, v -> c.areaHint = v));
    }
 
-   private int pathColorIndex() {
-      for (int i = 0; i < TunnelMapsConfig.PATH_COLORS.length; i++) {
-         if (TunnelMapsConfig.PATH_COLORS[i] == this.c.pathColor) {
-            return i;
-         }
-      }
-      return -1;
-   }
 
    @Override
    protected boolean canReset() {

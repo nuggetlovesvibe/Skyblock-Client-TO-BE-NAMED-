@@ -2,7 +2,6 @@ package com.vibeaddons.features.musicdisplay;
 
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.hud.HudEditorScreen;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -11,10 +10,6 @@ public class MusicDisplayScreen extends VibeScreen {
       super("Music Display", parent);
    }
 
-   private static String color(double v) {
-      int i = (int)Math.round(v);
-      return "§" + Integer.toHexString(i) + Colors.NAMES[i];
-   }
 
    @Override
    protected void buildRows() {
@@ -31,7 +26,7 @@ public class MusicDisplayScreen extends VibeScreen {
       this.rows.add(new Toggle("Hide when paused", () -> c.hideWhenPaused, v -> c.hideWhenPaused = v));
       this.rows.add(new Toggle("Hide when nothing is playing", () -> c.hideWhenNothing, v -> c.hideWhenNothing = v));
       this.rows.add(new Slider("Background", 0.0, 100.0, 5.0, () -> c.background, v -> c.background = (int)Math.round(v), v -> Math.round(v) + "%"));
-      this.rows.add(new Slider("Bar color", 0.0, 15.0, 1.0, () -> c.barColor, v -> c.barColor = (int)Math.round(v), MusicDisplayScreen::color));
+      this.rows.add(new ColorPicker("Bar color", () -> c.barColor, v -> c.barColor = v));
       this.rows.add(new Header("Lyrics"));
       this.rows.add(new Toggle("Show lyrics", () -> c.showLyrics, v -> c.showLyrics = v));
       this.rows.add(new Slider("Lines around current", 0.0, 3.0, 1.0, () -> c.lyricsAround, v -> c.lyricsAround = (int)Math.round(v), v -> Long.toString(Math.round(v))));
@@ -39,7 +34,7 @@ public class MusicDisplayScreen extends VibeScreen {
          v -> (v > 0.0 ? "+" : "") + String.format("%.1fs", v)));
       this.rows.add(new Toggle("Center lyrics", () -> c.lyricsCentered, v -> c.lyricsCentered = v));
       this.rows.add(new Slider("Lyrics background", 0.0, 100.0, 5.0, () -> c.lyricsBackground, v -> c.lyricsBackground = (int)Math.round(v), v -> Math.round(v) + "%"));
-      this.rows.add(new Slider("Current line color", 0.0, 15.0, 1.0, () -> c.lyricsColor, v -> c.lyricsColor = (int)Math.round(v), MusicDisplayScreen::color));
+      this.rows.add(new ColorPicker("Current line color", () -> c.lyricsColor, v -> c.lyricsColor = v));
    }
 
    @Override
