@@ -65,7 +65,7 @@ public final class VibeAddons implements ClientModInitializer {
          if (System.currentTimeMillis() >= nextCheck) {
             nextCheck = System.currentTimeMillis() + (5L + (long)(Math.random() * 5.0)) * 60000L;
             Updater.State st = Updater.state();
-            if (st == Updater.State.UP_TO_DATE || st == Updater.State.FAILED || st == Updater.State.IDLE) {
+            if (st == Updater.State.UP_TO_DATE || st == Updater.State.FAILED || st == Updater.State.IDLE || st == Updater.State.AVAILABLE) {
                Updater.checkAsync();
             }
          }

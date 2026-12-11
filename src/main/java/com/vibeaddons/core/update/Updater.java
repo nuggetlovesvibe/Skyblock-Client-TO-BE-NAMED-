@@ -60,40 +60,55 @@ public final class Updater {
       return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
    }
 
-   public static void checkAsync() {
-      if (state != Updater.State.CHECKING && state != Updater.State.DOWNLOADING && state != Updater.State.READY) {
-         state = Updater.State.CHECKING;
-         Thread th = new Thread(
-            () -> {
-               try {
-                  HttpRequest req = HttpRequest.newBuilder(
-                        URI.create(BASE + "version.json")
-                     )
-                     .timeout(Duration.ofSeconds(15L))
-                     .header("Cache-Control", "no-cache")
-                     .GET()
-                     .build();
-                  HttpResponse<String> res = client().send(req, BodyHandlers.ofString());
-                  if (res.statusCode() != 200) {
-                     state = Updater.State.FAILED;
-                     message = "Update check failed (" + res.statusCode() + ")";
-                     return;
-                  }
-
-                  JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-                  latestVersion = o.get("version").getAsString();
-                  latestJar = o.get("jar").getAsString();
-                  state = compare(latestVersion, currentVersion()) > 0 ? Updater.State.AVAILABLE : Updater.State.UP_TO_DATE;
-               } catch (Throwable var3) {
-                  state = Updater.State.FAILED;
-                  message = "Update check failed";
-               }
-            },
-            "Vibe Addons update check"
-         );
-         th.setDaemon(true);
-         th.start();
+   /** Reads version.json and stores the newest version and jar name. Returns true if it is newer than this install. */
+   private static boolean fetchLatest() throws Exception {
+      HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + "version.json"))
+         .timeout(Duration.ofSeconds(15L))
+         .header("Cache-Control", "no-cache")
+         .GET()
+         .build();
+      HttpResponse<String> res = client().send(req, BodyHandlers.ofString());
+      if (res.statusCode() != 200) {
+         throw new IllegalStateException("Update check failed (" + res.statusCode() + ")");
       }
+      JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+      latestVersion = o.get("version").getAsString();
+      latestJar = o.get("jar").getAsString();
+      return compare(latestVersion, currentVersion()) > 0;
+   }
+
+   private static volatile boolean checking;
+
+   /**
+    * Checks for a newer version. Any older version is offered the newest one, however many releases behind it is.
+    * While an update is already offered, re-checks keep it offered and just refresh which version that is.
+    */
+   public static void checkAsync() {
+      if (checking || state == State.DOWNLOADING || state == State.READY) {
+         return;
+      }
+      checking = true;
+      boolean offered = state == State.AVAILABLE;
+      if (!offered) {
+         state = State.CHECKING;
+      }
+      Thread th = new Thread(() -> {
+         try {
+            boolean newer = fetchLatest();
+            if (state != State.DOWNLOADING && state != State.READY) {
+               state = newer ? State.AVAILABLE : State.UP_TO_DATE;
+            }
+         } catch (Throwable t) {
+            if (!offered && state == State.CHECKING) {
+               state = State.FAILED;
+               message = "Update check failed";
+            }
+         } finally {
+            checking = false;
+         }
+      }, "Vibe Addons update check");
+      th.setDaemon(true);
+      th.start();
    }
 
    static int compare(String a, String b) {
@@ -143,6 +158,12 @@ public final class Updater {
                   Path oldJar = installedJar();
                   if (oldJar == null) {
                      throw new IllegalStateException("Can't find the installed jar");
+                  }
+
+                  // Re-read version.json first: the jar seen at the last check may have been replaced by a newer release.
+                  if (!fetchLatest()) {
+                     state = State.UP_TO_DATE;
+                     return;
                   }
 
                   Path dir = oldJar.getParent();
