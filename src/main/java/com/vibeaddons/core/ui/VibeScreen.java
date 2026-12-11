@@ -754,6 +754,87 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
    }
 
+   /**
+    * Colour choice from the shared {@link Palette}: a swatch and name on the row, a grid of swatches when open.
+    * get/set use Palette indices. Pass chroma=false for things that can't animate.
+    */
+   public class ColorPicker extends Dropdown {
+      static final int COLS = 8;
+      static final int CELL_H = 14;
+      final boolean chroma;
+
+      public ColorPicker(String label, IntSupplier get, IntConsumer set) {
+         this(label, true, get, set);
+      }
+
+      public ColorPicker(String label, boolean chroma, IntSupplier get, IntConsumer set) {
+         super(label, chroma ? Palette.NAMES : java.util.Arrays.copyOf(Palette.NAMES, Palette.CHROMA), get, set);
+         this.chroma = chroma;
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         super.draw(g);
+         String v = Draw.title(this.value());
+         int sx = this.x + this.w - 7 - VibeScreen.this.font.width(v) - 12;
+         int sy = this.y + (this.h - 8) / 2;
+         Draw.roundFill(g, sx, sy, 8, 8, 4, Palette.argb(this.get.getAsInt()));
+         Draw.roundOutline(g, sx, sy, 8, 8, 4, 0x40FFFFFF);
+      }
+
+      int cellW() {
+         return (this.w - 8) / COLS;
+      }
+
+      int gridRows() {
+         return (this.options.length + COLS - 1) / COLS;
+      }
+
+      @Override
+      int listH() {
+         return this.gridRows() * CELL_H + 8 + 12;
+      }
+
+      @Override
+      public int hoveredItem(double mx, double my) {
+         int gx = this.x + 4;
+         int gy = this.listY() + 4;
+         if (mx < gx || mx >= gx + COLS * this.cellW() || my < gy || my >= gy + this.gridRows() * CELL_H) {
+            return -1;
+         }
+         int i = (int)((my - gy) / CELL_H) * COLS + (int)((mx - gx) / this.cellW());
+         return i < this.options.length ? i : -1;
+      }
+
+      @Override
+      void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
+         float e = ease(anim);
+         int vis = Math.max(1, Math.round(this.listH() * e));
+         int ly = this.listY();
+         Draw.roundFill(g, this.x, ly, this.w, vis, 6, alpha(0xF60E0E14, e));
+         Draw.roundOutline(g, this.x, ly, this.w, vis, 6, alpha(0x30FFFFFF, e));
+         g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
+         int hov = interactive ? this.hoveredItem(mx, my) : -1;
+         int sel = this.get.getAsInt();
+         int cw = this.cellW();
+         for (int i = 0; i < this.options.length; i++) {
+            int cx = this.x + 4 + i % COLS * cw;
+            int cy = ly + 4 + i / COLS * CELL_H;
+            int sw = Math.min(cw - 4, CELL_H - 4);
+            int sx = cx + (cw - sw) / 2;
+            int sy = cy + 2;
+            if (i == sel || i == hov) {
+               Draw.roundOutline(g, sx - 2, sy - 2, sw + 4, sw + 4, (sw + 4) / 2, alpha(i == sel ? 0xFFFFFFFF : 0x90FFFFFF, e));
+            }
+            Draw.roundFill(g, sx, sy, sw, sw, sw / 2, alpha(Palette.argb(i, i * 0.04F), e));
+         }
+         int shown = hov >= 0 ? hov : sel;
+         String name = Draw.title(Palette.name(shown));
+         g.text(VibeScreen.this.font, name, this.x + (this.w - VibeScreen.this.font.width(name)) / 2, ly + 6 + this.gridRows() * CELL_H, alpha(TEXT, e), false);
+         g.disableScissor();
+      }
+   }
+
    /** Reset / Done (or just Done) at the bottom of the panel. */
    private class Buttons extends Row {
       float lh;
