@@ -1,0 +1,42 @@
+{
+	"schemaVersion": 1,
+	"id": "vibeaddons",
+	"version": "${version}",
+	"name": "Vibe Addons",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1).",
+	"authors": [
+		"nug"
+	],
+	"license": [
+		"CC0-1.0",
+		"LGPL-2.1"
+	],
+	"icon": "assets/vibeaddons/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.vibeaddons.VibeAddons"
+		]
+	},
+	"mixins": [
+		{
+			"config": "vibeaddons.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"breaks": {
+		"galaxyhand": "*",
+		"tunnelmaps": "*"
+	},
+	"accessWidener": "vibeaddons.classtweaker",
+	"contributors": [
+		"Thunderblade73 (Tunnel Maps original)",
+		"SkyHanni contributors"
+	]
+}
