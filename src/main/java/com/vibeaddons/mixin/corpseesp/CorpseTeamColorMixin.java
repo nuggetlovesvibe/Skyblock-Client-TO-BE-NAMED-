@@ -15,7 +15,7 @@ public class CorpseTeamColorMixin {
       cancellable = true
    )
    private void vibe$corpseColor(CallbackInfoReturnable<Integer> var1) {
-      int var2 = CorpseEsp.glowColor((Entity)this);
+      int var2 = CorpseEsp.glowColor((Entity)(Object)this);
       if (var2 != -1) {
          var1.setReturnValue(var2);
       }

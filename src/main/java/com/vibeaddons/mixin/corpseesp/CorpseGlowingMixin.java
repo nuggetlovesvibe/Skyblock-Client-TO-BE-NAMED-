@@ -15,7 +15,7 @@ public class CorpseGlowingMixin {
       cancellable = true
    )
    private void vibe$corpseGlow(CallbackInfoReturnable<Boolean> var1) {
-      if (CorpseEsp.isCorpse((Entity)this)) {
+      if (CorpseEsp.isCorpse((Entity)(Object)this)) {
          var1.setReturnValue(true);
       }
    }
