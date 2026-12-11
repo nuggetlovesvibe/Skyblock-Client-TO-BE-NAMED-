@@ -64,7 +64,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
 
       int sw = Math.min(140, this.cw / 2);
       this.search = new EditBox(this.font, this.wx + this.ww - sw - 12, this.wy + 9, sw, 12, Component.literal("Search"));
-      this.search.setHint(Component.literal("§8Search modules..."));
+      this.search.setHint(Component.literal("§8Search Modules..."));
       this.search.setBordered(false);
       this.search.setValue(this.query);
       this.search.setResponder(v -> {
@@ -162,7 +162,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
       for (Section s : this.sections) {
          boolean hover = mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= y - 3 && my < y + 10;
          boolean current = this.currentSection() == s;
-         g.text(f, (current ? "§d• " : "  ") + s.category.displayName, x + 6, y, hover || current ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+         g.text(f, (current ? "§d• " : "  ") + Draw.title(s.category.displayName), x + 6, y, hover || current ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
          s.navY = y;
          y += 13;
       }
@@ -180,9 +180,38 @@ public class VibeMenuScreen extends VibeBaseScreen {
       };
       this.updateY = y;
       boolean hu = mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= y - 3 && my < y + 10;
-      g.text(f, upd, x + 2, y, hu ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      g.text(f, Draw.title(upd), x + 2, y, hu ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      // Edit GUI button, above the version.
+      int by = this.wy + this.wh - 38;
+      boolean he = this.overEditGui(mx, my);
+      Draw.roundFill(g, this.wx + 6, by, SIDEBAR_W - 12, 18, 3, he ? 0x60B04CC0 : 0x50000000);
+      Draw.roundOutline(g, this.wx + 6, by, SIDEBAR_W - 12, 18, 3, he ? 0xC0F6D6FA : 0x40FFFFFF);
+      drawEditIcon(g, this.wx + 11, by + 4, he);
+      g.text(f, "Edit GUI", this.wx + 27, by + 5, he ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
       String v = "V" + VibeAddons.version();
       g.text(f, v, x, this.wy + this.wh - 14, 0xFF6E6680, false);
+   }
+
+   private boolean overEditGui(double mx, double my) {
+      int by = this.wy + this.wh - 38;
+      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= by && my < by + 18;
+   }
+
+   /** 11x11 blueprint grid with a pencil drawing across it. */
+   private void drawEditIcon(GuiGraphicsExtractor g, int x, int y, boolean hover) {
+      int grid = hover ? 0xFF6FA8DC : 0xFF4A78A8;
+      g.fill(x, y, x + 11, y + 11, hover ? 0xFF1C3A5E : 0xFF14283F);
+      for (int i = 0; i <= 10; i += 5) {
+         g.fill(x + i, y, x + i + 1, y + 11, grid);
+         g.fill(x, y + i, x + 11, y + i + 1, grid);
+      }
+      // Pencil: diagonal body from bottom-left to top-right, pink eraser at the end, dark tip.
+      int body = hover ? 0xFFFFD866 : 0xFFE8C14F;
+      for (int i = 0; i < 7; i++) {
+         g.fill(x + 2 + i, y + 8 - i, x + 4 + i, y + 9 - i, body);
+      }
+      g.fill(x + 9, y + 1, x + 11, y + 2, 0xFFF08CB4);
+      g.fill(x + 1, y + 9, x + 2, y + 10, 0xFF202020);
    }
 
    private int updateY;
@@ -203,7 +232,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
       g.text(this.font, "Modules", x, y, -1, true);
       int sep = x + this.font.width("Modules") + 8;
       g.fill(sep, y - 1, sep + 1, y + 9, 0x40FFFFFF);
-      g.text(this.font, "Manage modules", sep + 8, y, VibeScreen.TEXT_DIM, false);
+      g.text(this.font, "Manage Modules", sep + 8, y, VibeScreen.TEXT_DIM, false);
       int bx = this.search.getX() - 6;
       Draw.roundFill(g, bx - 10, this.wy + 6, this.search.getWidth() + 18, 16, 3, 0x90000000);
       Draw.roundOutline(g, bx - 10, this.wy + 6, this.search.getWidth() + 18, 16, 3, this.search.isFocused() ? 0xA0F6D6FA : 0x40FFFFFF);
@@ -215,8 +244,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
       g.enableScissor(this.cx - 2, this.cy, this.cx + this.cw + 2, this.cy + this.ch);
       for (Section s : this.sections) {
          int y = this.sy(s.y);
-         g.text(f, s.category.displayName, this.cx, y + 4, -1, true);
-         int lx = this.cx + f.width(s.category.displayName) + 8;
+         g.text(f, Draw.title(s.category.displayName), this.cx, y + 4, -1, true);
+         int lx = this.cx + f.width(Draw.title(s.category.displayName)) + 8;
          g.fill(lx, y + 8, this.cx + this.cw, y + 9, 0x30FFFFFF);
       }
       boolean inside = this.inContent(mx, my);
@@ -239,11 +268,11 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          Draw.roundOutline(g, x, y, c.w, CARD_H, 4, on ? 0x90F6D6FA : 0x30FFFFFF);
          g.text(f, c.feature.icon(), x + 8, y + 7, c.feature.iconColor(), true);
-         g.text(f, c.feature.name, x + 20, y + 7, VibeScreen.TEXT, true);
+         g.text(f, Draw.title(c.feature.name), x + 20, y + 7, VibeScreen.TEXT, true);
          if (c.hasSettings) {
             g.text(f, "⚙", x + c.w - 14, y + 7, gearHover ? VibeScreen.ACCENT : 0xFF8A8296, false);
          }
-         List<String> desc = wrap(c.feature.description, c.w - 16, 2);
+         List<String> desc = wrap(Draw.title(c.feature.description), c.w - 16, 2);
          for (int i = 0; i < desc.size(); i++) {
             g.text(f, desc.get(i), x + 8, y + 21 + i * 10, VibeScreen.TEXT_DIM, false);
          }
@@ -251,7 +280,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          g.text(f, pill, x + c.w - 8 - f.width(on ? "On" : "Off"), y + CARD_H - 11, -1, false);
       }
       if (this.cards.isEmpty()) {
-         String none = "No modules match \"" + this.query + "\"";
+         String none = "No Modules Match \"" + this.query + "\"";
          g.text(f, none, this.cx + (this.cw - f.width(none)) / 2, this.cy + 20, VibeScreen.TEXT_DIM, false);
       }
       g.disableScissor();
@@ -302,6 +331,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
          return true;
       }
       this.search.setFocused(false);
+      if (this.overEditGui(mx, my)) {
+         this.minecraft.gui.setScreen(new com.vibeaddons.core.hud.HudEditorScreen(this));
+         return true;
+      }
       if (mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5) {
          for (Section s : this.sections) {
             if (my >= s.navY - 3 && my < s.navY + 10) {

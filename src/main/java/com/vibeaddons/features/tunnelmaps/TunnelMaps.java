@@ -404,9 +404,8 @@ public final class TunnelMaps {
    }
 
    static void message(String text) {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player != null) {
-         mc.player.sendOverlayMessage(Component.literal(text));
+      if (Minecraft.getInstance().player != null) {
+         com.vibeaddons.core.ui.HudMessage.show(com.vibeaddons.core.ui.Draw.title(text));
       }
    }
 }

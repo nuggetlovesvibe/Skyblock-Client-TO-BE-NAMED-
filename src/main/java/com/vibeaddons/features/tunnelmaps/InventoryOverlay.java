@@ -124,7 +124,7 @@ public final class InventoryOverlay {
          Slot slot = cs.hoveredSlot;
          if (slot != null && slot.getItem() == stack) {
             if (TunnelMaps.clickTranslate.containsKey(slot.getContainerSlot())) {
-               lines.add(Component.literal("§e§lRight Click §r§efor Tunnel Maps."));
+               lines.add(Component.literal(Draw.title("§e§lRight Click §r§efor Tunnel Maps.")));
             }
          }
       }
@@ -242,6 +242,78 @@ public final class InventoryOverlay {
       return (my - c.listY) / c.listScale;
    }
 
+   /** Edit GUI handle for the destination list. */
+   static final class ListElement implements com.vibeaddons.core.hud.Movable {
+      private List<InventoryOverlay.Entry> sample() {
+         return buildEntries(Minecraft.getInstance().font);
+      }
+
+      @Override
+      public String name() {
+         return "Tunnel Maps List";
+      }
+
+      @Override
+      public int x(int w, int h) {
+         return TunnelMapsConfig.get().listX;
+      }
+
+      @Override
+      public int y(int w, int h) {
+         return TunnelMapsConfig.get().listY;
+      }
+
+      @Override
+      public float scale() {
+         return TunnelMapsConfig.get().listScale;
+      }
+
+      @Override
+      public int baseWidth() {
+         int w = 0;
+         for (InventoryOverlay.Entry e : this.sample()) {
+            w = Math.max(w, e.x + e.w);
+         }
+         return Math.max(40, w);
+      }
+
+      @Override
+      public int baseHeight() {
+         int h = 0;
+         for (InventoryOverlay.Entry e : this.sample()) {
+            h = Math.max(h, e.y + e.h);
+         }
+         return Math.max(10, h);
+      }
+
+      @Override
+      public void set(int x, int y, float scale, int w, int h) {
+         TunnelMapsConfig c = TunnelMapsConfig.get();
+         c.listX = x;
+         c.listY = y;
+         c.listScale = scale;
+      }
+
+      @Override
+      public void drawPreview(GuiGraphicsExtractor g) {
+         Font font = Minecraft.getInstance().font;
+         for (InventoryOverlay.Entry e : this.sample()) {
+            g.text(font, e.text, e.x, e.y, -1, true);
+         }
+      }
+
+      @Override
+      public void reset() {
+         TunnelMapsConfig d = new TunnelMapsConfig();
+         this.set(d.listX, d.listY, d.listScale, 0, 0);
+      }
+
+      @Override
+      public void save() {
+         TunnelMapsConfig.get().save();
+      }
+   }
+
    /** Bounds of the list on screen: {x, y, w, h}. */
    static int[] bounds(List<InventoryOverlay.Entry> list) {
       TunnelMapsConfig c = TunnelMapsConfig.get();
@@ -264,7 +336,7 @@ public final class InventoryOverlay {
             g.pose().pushMatrix();
             g.pose().translate(TunnelMapsConfig.get().listX, TunnelMapsConfig.get().listY);
             g.pose().scale(TunnelMapsConfig.get().listScale, TunnelMapsConfig.get().listScale);
-            g.text(font, hint, 0, 0, -1, true);
+            g.text(font, Draw.title(hint), 0, 0, -1, true);
             g.pose().popMatrix();
          }
          return;
@@ -288,7 +360,8 @@ public final class InventoryOverlay {
    }
 
    private static InventoryOverlay.Entry text(Font font, int x, int y, String s, Runnable left, Runnable right, String tip) {
-      return new InventoryOverlay.Entry(x, y, font.width(s), 10, s, left, right, tip);
+      s = Draw.title(s);
+      return new InventoryOverlay.Entry(x, y, font.width(s), 10, s, left, right, tip == null ? null : Draw.title(tip));
    }
 
    record Entry(int x, int y, int w, int h, String text, Runnable left, Runnable right, String tip) {

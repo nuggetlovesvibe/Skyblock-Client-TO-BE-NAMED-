@@ -41,6 +41,7 @@ public final class TunnelMapsFeature extends Feature {
       TunnelMapsConfig.get();
       TunnelMaps.loadGraph();
       InventoryOverlay.register();
+      com.vibeaddons.core.hud.HudLayout.register(new InventoryOverlay.ListElement());
       this.campfireKey = KeyMappingHelper.registerKeyMapping(
          new KeyMapping("key.vibeaddons.tunnelmaps.campfire", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
       this.nextSpotKey = KeyMappingHelper.registerKeyMapping(

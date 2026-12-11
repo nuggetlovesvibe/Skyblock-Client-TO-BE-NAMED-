@@ -28,7 +28,7 @@ public class TunnelMapsScreen extends VibeScreen {
       this.rows.add(new Toggle("Distance at first", () -> c.distanceFirst, v -> c.distanceFirst = v));
       this.rows.add(new Toggle("Compact gemstone", () -> c.compactGemstone, v -> c.compactGemstone = v));
       this.rows.add(new Toggle("Exclude fairy", () -> c.excludeFairy, v -> c.excludeFairy = v));
-      this.rows.add(new Link("Move / resize list", () -> Math.round(c.listScale * 100) + "%", () -> new TunnelMapsEditorScreen(this)));
+      this.rows.add(new Link("Move / resize list", () -> Math.round(c.listScale * 100) + "%", () -> new com.vibeaddons.core.hud.HudEditorScreen(this)));
       this.rows.add(new Toggle("Hint outside tunnels", () -> c.areaHint, v -> c.areaHint = v));
    }
 
