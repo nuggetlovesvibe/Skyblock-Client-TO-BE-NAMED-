@@ -25,7 +25,8 @@
 		"itemanimations.LocalPlayerMixin",
 		"itemanimations.PlayerItemInHandLayerMixin",
 		"playerdisplay.ExperienceBarMixin",
-		"playerdisplay.HudMixin"
+		"playerdisplay.HudMixin",
+		"core.AuditCanaryMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
