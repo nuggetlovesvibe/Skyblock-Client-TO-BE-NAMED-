@@ -296,7 +296,7 @@ public final class MusicDisplay extends Feature {
                idx = Math.max(0, Math.min(ls.size() - 1, idx));
             }
             float done = 1.0F;
-            if (c.karaoke && Lyrics.state() == Lyrics.State.SYNCED && idx >= 0) {
+            if (Lyrics.state() == Lyrics.State.SYNCED && idx >= 0 && (c.karaoke || ls.get(idx).instrumental())) {
                done = karaoke(ls, idx, t.position() + Math.round(c.lyricsOffset * 1000.0F));
             }
             drawLines(g, c, ls, idx, done);
@@ -304,16 +304,19 @@ public final class MusicDisplay extends Feature {
       }
    }
 
-   /**
-    * How far through line {@code idx} the singer is (0..1). LRC only times whole lines, so the line is filled
-    * evenly until the next one starts, capped by a rough singing speed so long instrumental gaps don't drag it out.
-    */
+   /** How far through line {@code idx} the singer is, as a fraction of the line's width (0..1). */
    static float karaoke(List<Lyrics.Line> ls, int idx, long pos) {
       Lyrics.Line l = ls.get(idx);
-      long start = l.time();
-      long next = idx + 1 < ls.size() ? ls.get(idx + 1).time() : start + 4000L;
-      long len = Math.min(next - start, Math.max(800L, l.text().length() * 110L));
-      return len <= 0L ? 1.0F : Math.max(0.0F, Math.min(1.0F, (pos - start) / (float)len));
+      String s = l.text();
+      Font f = font();
+      int w = f.width(s);
+      if (w <= 0) {
+         return 1.0F;
+      }
+      float chars = Math.max(0.0F, Math.min(s.length(), l.sung(pos)));
+      int i = (int)chars;
+      float px = f.width(s.substring(0, i)) + (i < s.length() ? (chars - i) * f.width(s.substring(i, i + 1)) : 0.0F);
+      return Math.min(1.0F, px / w);
    }
 
    private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx) {

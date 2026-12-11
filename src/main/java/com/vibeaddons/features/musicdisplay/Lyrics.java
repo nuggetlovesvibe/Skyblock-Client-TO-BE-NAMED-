@@ -22,8 +22,46 @@ import java.util.regex.Pattern;
 public final class Lyrics {
    public enum State { NONE, LOADING, SYNCED, PLAIN, INSTRUMENTAL, NOT_FOUND, FAILED }
 
-   public record Line(long time, String text) {
+   /**
+    * One lyric line. For timed lyrics, {@code wordAt[k]} is the char index where word k starts and {@code wordTime[k]}
+    * when it's sung; {@code end} is when the last word finishes. Real times come from enhanced LRC word tags
+    * ({@code <mm:ss.xx>}), otherwise they're estimated from syllables.
+    */
+   public record Line(long time, String text, boolean instrumental, int[] wordAt, long[] wordTime, long end) {
+      public Line(long time, String text) {
+         this(time, text, false, null, null, -1L);
+      }
+
+      /** How many characters have been sung at {@code pos} ms (fractional). */
+      public float sung(long pos) {
+         int n = this.text.length();
+         if (this.wordAt == null || this.wordAt.length == 0) {
+            return pos >= this.time ? n : 0.0F;
+         }
+         for (int k = 0; k < this.wordAt.length; k++) {
+            long t0 = this.wordTime[k];
+            if (pos < t0) {
+               return this.wordAt[k];
+            }
+            long t1 = k + 1 < this.wordAt.length ? this.wordTime[k + 1] : this.end;
+            if (pos < t1) {
+               int c0 = this.wordAt[k];
+               int c1 = k + 1 < this.wordAt.length ? this.wordAt[k + 1] : n;
+               return c0 + (c1 - c0) * (pos - t0) / (float)Math.max(1L, t1 - t0);
+            }
+         }
+         return n;
+      }
    }
+
+   public static final String DOTS = "\u2022 \u2022 \u2022";
+   /** Enhanced-LRC word timestamp, e.g. {@code <00:12.34>}. */
+   private static final Pattern WORD_STAMP = Pattern.compile("<(\\d+):(\\d+(?:[.:]\\d+)?)>");
+   private static final Pattern VOWELS = Pattern.compile("(?i)[aeiouy\u00e0-\u00ff]+");
+   /** Rough singing pace: ms per syllable. */
+   private static final long MS_PER_SYLLABLE = 240L;
+   /** Gaps longer than this after a line is sung get a "• • •" instrumental line. */
+   private static final long BREAK_MIN = 5000L;
 
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
    private static final Pattern STAMP = Pattern.compile("\\[(\\d+):(\\d+(?:[.:]\\d+)?)]");
@@ -192,24 +230,152 @@ public final class Lyrics {
       return JsonParser.parseString(r.body());
    }
 
+   private static long stamp(Matcher m) {
+      double sec = Double.parseDouble(m.group(2).replace(':', '.'));
+      return Long.parseLong(m.group(1)) * 60000L + Math.round(sec * 1000.0);
+   }
+
+   /** A raw line before timing is worked out: text plus any real word times (char index, ms). */
+   private record Raw(long time, String text, List<int[]> at, List<Long> times) {
+   }
+
    static List<Line> parseLrc(String lrc) {
-      List<Line> out = new ArrayList<>();
+      List<Raw> raws = new ArrayList<>();
       for (String raw : lrc.split("\\r?\\n")) {
          Matcher m = STAMP.matcher(raw);
          List<Long> times = new ArrayList<>();
          int end = 0;
          while (m.find() && m.start() == end) {
-            double sec = Double.parseDouble(m.group(2).replace(':', '.'));
-            times.add(Long.parseLong(m.group(1)) * 60000L + Math.round(sec * 1000.0));
+            times.add(stamp(m));
             end = m.end();
          }
-         String text = raw.substring(end).trim();
+         // Strip enhanced-LRC word tags, remembering where each one sat in the clean text.
+         String body = raw.substring(end);
+         StringBuilder text = new StringBuilder();
+         List<int[]> at = new ArrayList<>();
+         List<Long> wt = new ArrayList<>();
+         Matcher w = WORD_STAMP.matcher(body);
+         int last = 0;
+         while (w.find()) {
+            text.append(body, last, w.start());
+            at.add(new int[]{text.length()});
+            wt.add(stamp(w));
+            last = w.end();
+         }
+         text.append(body.substring(last));
+         // Trim, shifting the word positions to match.
+         String full = text.toString();
+         int lead = full.length() - full.stripLeading().length();
+         String clean = full.trim();
+         for (int[] a : at) {
+            a[0] = Math.max(0, Math.min(clean.length(), a[0] - lead));
+         }
          for (long time : times) {
-            out.add(new Line(time, text));
+            raws.add(new Raw(time, clean, at, wt));
          }
       }
-      out.sort(Comparator.comparingLong(Line::time));
+      raws.sort(Comparator.comparingLong(Raw::time));
+      List<Line> out = new ArrayList<>();
+      // Intro: dots until the first sung line.
+      long firstSung = raws.stream().filter(r -> !r.text().isEmpty()).mapToLong(Raw::time).findFirst().orElse(-1L);
+      if (firstSung >= BREAK_MIN && !raws.isEmpty() && !raws.get(0).text().isEmpty()) {
+         out.add(dots(0L, firstSung));
+      }
+      for (int i = 0; i < raws.size(); i++) {
+         Raw r = raws.get(i);
+         long next = i + 1 < raws.size() ? raws.get(i + 1).time() : -1L;
+         if (r.text().isEmpty()) {
+            // LRCLIB marks instrumental breaks with an empty line.
+            out.add(dots(r.time(), next > r.time() ? next : r.time() + 8000L));
+            continue;
+         }
+         Line l = timed(r, next);
+         out.add(l);
+         // A long gap with no marker: add dots once the line has been sung.
+         if (next > 0L && l.end() > 0L && next - l.end() >= BREAK_MIN && !raws.get(i + 1).text().isEmpty()) {
+            out.add(dots(l.end() + 500L, next));
+         }
+      }
       return out;
+   }
+
+   private static Line dots(long from, long to) {
+      return new Line(from, DOTS, true, new int[]{0}, new long[]{from}, Math.max(from + 1L, to));
+   }
+
+   /** Works out when each word is sung: real tags if the line had them, otherwise a syllable-based estimate. */
+   private static Line timed(Raw r, long next) {
+      String text = r.text();
+      if (!r.at().isEmpty()) {
+         List<Integer> at = new ArrayList<>();
+         List<Long> times = new ArrayList<>();
+         long end = -1L;
+         for (int k = 0; k < r.at().size(); k++) {
+            int a = r.at().get(k)[0];
+            long t = r.times().get(k);
+            if (a >= text.length()) {
+               end = Math.max(end, t); // a tag after the last word marks when it ends
+            } else if (at.isEmpty() || a > at.get(at.size() - 1)) {
+               at.add(a);
+               times.add(t);
+            }
+         }
+         if (!at.isEmpty()) {
+            if (at.get(0) > 0) {
+               at.set(0, 0);
+            }
+            long lastT = times.get(times.size() - 1);
+            if (end <= lastT) {
+               long guess = lastT + syllables(text.substring(at.get(at.size() - 1))) * MS_PER_SYLLABLE;
+               end = next > lastT ? Math.min(next, guess) : guess;
+            }
+            return new Line(r.time(), text, false, at.stream().mapToInt(Integer::intValue).toArray(),
+               times.stream().mapToLong(Long::longValue).toArray(), end);
+         }
+      }
+      // Estimate: each word takes time in proportion to its syllables, with a short pause after commas etc.
+      List<Integer> starts = new ArrayList<>();
+      List<Integer> weights = new ArrayList<>();
+      Matcher m = Pattern.compile("\\S+").matcher(text);
+      int total = 0;
+      while (m.find()) {
+         String word = m.group();
+         int wgt = syllables(word) * 2 + (word.matches(".*[,;:.!?\u2014-]$") ? 1 : 0);
+         starts.add(m.start());
+         weights.add(wgt);
+         total += wgt;
+      }
+      if (starts.isEmpty()) {
+         return new Line(r.time(), text);
+      }
+      long est = Math.max(600L, total * MS_PER_SYLLABLE / 2L);
+      long gap = next > r.time() ? next - r.time() : Long.MAX_VALUE;
+      // If the line fills most of the gap, it's sung across it; otherwise it's sung at a normal pace then held.
+      long dur = gap <= est * 3L / 2L ? gap * 92L / 100L : est;
+      int[] at = new int[starts.size()];
+      long[] times = new long[starts.size()];
+      long acc = 0L;
+      for (int k = 0; k < at.length; k++) {
+         at[k] = starts.get(k);
+         times[k] = r.time() + dur * acc / total;
+         acc += weights.get(k);
+      }
+      at[0] = 0;
+      return new Line(r.time(), text, false, at, times, r.time() + dur);
+   }
+
+   /** Rough syllable count (vowel groups, silent trailing 'e' ignored). */
+   static int syllables(String word) {
+      String w = word.toLowerCase().replaceAll("[^a-z\u00e0-\u00ff']", "");
+      if (w.length() > 2 && w.endsWith("e") && !w.endsWith("le") && !w.endsWith("ee")) {
+         w = w.substring(0, w.length() - 1);
+      }
+      Matcher m = VOWELS.matcher(w);
+      int n = 0;
+      while (m.find()) {
+         n++;
+      }
+      return Math.max(1, n);
    }
 
    /** Index of the line being sung at {@code pos} ms, or -1 before the first one. */
