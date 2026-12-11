@@ -14,15 +14,17 @@ public final class CapeConfig {
    public float cropX = 0.5F;
    public float cropY = 0.5F;
    public float cropW = 0.0F;
+   public float cropH = 0.0F;
 
    public CapeCrop crop() {
-      return this.cropW > 0.0F ? new CapeCrop(this.cropX, this.cropY, this.cropW) : null;
+      return this.cropW > 0.0F ? new CapeCrop(this.cropX, this.cropY, this.cropW, this.cropH) : null;
    }
 
    public void setCrop(CapeCrop c) {
       this.cropX = c == null ? 0.5F : c.cx();
       this.cropY = c == null ? 0.5F : c.cy();
       this.cropW = c == null ? 0.0F : c.w();
+      this.cropH = c == null ? 0.0F : c.h();
    }
 
    public static CapeConfig get() {
