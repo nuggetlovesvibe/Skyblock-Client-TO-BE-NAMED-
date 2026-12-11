@@ -175,6 +175,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          case READY -> "§d⟳ Restart to update";
          case CHECKING -> "§7⟳ Checking...";
          case UP_TO_DATE -> "§7⟳ Up to date";
+         case FAILED -> "§c⟳ Check failed, retry";
          default -> "§7⟳ Check for updates";
       };
       this.updateY = y;
