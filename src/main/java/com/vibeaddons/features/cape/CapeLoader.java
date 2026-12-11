@@ -49,7 +49,7 @@ public final class CapeLoader {
    /** Hosts other players' capes may come from. The API enforces the same list. */
    private static final String[] SHARED_HOSTS = {
       "discordapp.com", "discordapp.net", "discord.com", "giphy.com", "tenor.com", "imgur.com", "catbox.moe",
-      "gyazo.com", "postimg.cc", "ibb.co", "githubusercontent.com", "pinimg.com", "redd.it", "imgbox.com", "gifer.com", "tumblr.com"
+      "gyazo.com", "postimg.cc", "ibb.co", "githubusercontent.com", "pinimg.com", "redd.it", "imgbox.com", "gifer.com", "tumblr.com", "klipy.com"
    };
    private static final Pattern OG_IMAGE = Pattern.compile(
       "<meta[^>]+(?:property|name)=[\"'](?:og:image|twitter:image)[\"'][^>]*content=[\"']([^\"']+)[\"']"

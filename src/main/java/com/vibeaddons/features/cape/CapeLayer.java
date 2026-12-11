@@ -3,7 +3,6 @@ package com.vibeaddons.features.cape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -12,7 +11,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
 import org.joml.Quaternionf;
 import org.slf4j.LoggerFactory;
 
@@ -34,17 +32,7 @@ public final class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          return;
       }
       try {
-         Minecraft mc = Minecraft.getInstance();
-         if (mc.player == null || mc.level == null) {
-            return;
-         }
-         CapeImage img;
-         if (s.id == mc.player.getId()) {
-            img = CapeFeature.INSTANCE.own();
-         } else {
-            Entity e = mc.level.getEntity(s.id);
-            img = e == null ? null : CapeFeature.INSTANCE.forPlayer(e.getUUID());
-         }
+         CapeImage img = CapeFeature.INSTANCE.imageFor(s);
          if (img == null) {
             return;
          }

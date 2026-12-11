@@ -21,6 +21,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,6 +94,32 @@ public final class CapeFeature extends Feature {
    }
 
    // ---------- lookups used by the layer ----------
+
+   /** The cape to draw on this player, or null. */
+   public CapeImage imageFor(AvatarRenderState s) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.level == null) {
+         return null;
+      }
+      if (s.id == mc.player.getId()) {
+         return this.own();
+      }
+      Entity e = mc.level.getEntity(s.id);
+      return e == null ? null : this.forPlayer(e.getUUID());
+   }
+
+   /** True when a Vibe cape is ready to draw on this player, so the vanilla cape should be hidden. */
+   public boolean hasCape(AvatarRenderState s) {
+      try {
+         if (s.isInvisible || !this.isEnabled()) {
+            return false;
+         }
+         CapeImage img = this.imageFor(s);
+         return img != null && img.state == CapeImage.State.READY && img.frames() > 0;
+      } catch (Throwable t) {
+         return false;
+      }
+   }
 
    public CapeImage own() {
       String url = CapeConfig.get().url;
@@ -198,7 +226,7 @@ public final class CapeFeature extends Feature {
             this.upload(url);
          } else {
             this.syncStatus = "Only you see it (site not shared)";
-            say("§eOnly you will see this one. §7Other players only load capes from Discord, Giphy, Tenor, Imgur, Catbox, Gyazo, Postimg, ImgBB, GitHub, Pinterest, Reddit, Imgbox, Gifer or Tumblr links.");
+            say("§eOnly you will see this one. §7Other players only load capes from Discord, Giphy, Tenor, Imgur, Catbox, Gyazo, Postimg, ImgBB, GitHub, Pinterest, Reddit, Imgbox, Gifer, Tumblr or Klipy links.");
          }
       }));
    }
