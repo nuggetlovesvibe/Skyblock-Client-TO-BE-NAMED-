@@ -87,6 +87,7 @@ public final class VibeAddons implements ClientModInitializer {
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 
+      com.vibeaddons.core.License.register();
       FeatureManager.init();
       VibeCommand.register();
       UpdatePopup.register();
@@ -97,6 +98,10 @@ public final class VibeAddons implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;
+         }
+         if (openMenu && !com.vibeaddons.core.License.allowed()) {
+            openMenu = false;
+            HudMessage.show("§cVibe Addons is locked §7- type /vibe key <your key>", 5000L);
          }
          if (openMenu && client.gui.screen() == null) {
             openMenu = false;
