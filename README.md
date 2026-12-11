@@ -41,6 +41,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
 | Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/vibe cape <link>` (`/vibe cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Vibe API so other Vibe Addons users see it. |
 | Custom Names (`customnames`) | Visual | Names set on the Vibe dashboard (colours, `&#hex`, 2–3 colour gradients, styles) replace usernames in chat, tab, scoreboard, menus and above heads for everyone using the mod. Refreshes every 5 minutes. |
+| Player Scale (`playerscale`) | Visual | Make your player wider, taller, deeper or smaller (0.1x to 3x on each axis) and spin at a set speed. Synced through the Vibe API so other Vibe Addons users see it within a minute; "Show other players' scale" turns theirs off for you. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
