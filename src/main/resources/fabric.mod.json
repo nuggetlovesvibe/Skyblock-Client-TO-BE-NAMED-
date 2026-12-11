@@ -1,18 +1,28 @@
 {
 	"schemaVersion": 1,
-	"id": "skyblockclient",
+	"id": "vibeaddons",
 	"version": "${version}",
-	"name": "Skyblock Client",
-	"description": "All-in-one Hypixel Skyblock client mod. Type /sbc for features.",
-	"authors": ["nug"],
-	"license": "CC0-1.0",
-	"icon": "assets/skyblockclient/icon.png",
+	"name": "Vibe Addons",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1).",
+	"authors": [
+		"nug"
+	],
+	"license": [
+		"CC0-1.0",
+		"LGPL-2.1"
+	],
+	"icon": "assets/vibeaddons/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["com.skyblockclient.SkyblockClient"]
+		"client": [
+			"com.vibeaddons.VibeAddons"
+		]
 	},
 	"mixins": [
-		{ "config": "skyblockclient.mixins.json", "environment": "client" }
+		{
+			"config": "vibeaddons.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
@@ -21,6 +31,12 @@
 		"fabric-api": "*"
 	},
 	"breaks": {
-		"galaxyhand": "*"
-	}
+		"galaxyhand": "*",
+		"tunnelmaps": "*"
+	},
+	"accessWidener": "vibeaddons.classtweaker",
+	"contributors": [
+		"Thunderblade73 (Tunnel Maps original)",
+		"SkyHanni contributors"
+	]
 }

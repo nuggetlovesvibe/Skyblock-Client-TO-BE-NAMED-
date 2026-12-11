@@ -1,0 +1,646 @@
+package com.vibeaddons.core.ui;
+
+import com.vibeaddons.VibeAddons;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Shared look for every Vibe Addons screen: a rounded panel of rows (toggles, sliders, dropdowns, links)
+ * with Reset/Done buttons at the bottom and an optional card on the right (e.g. a live preview).
+ * Module settings screens extend this and add their rows in {@link #buildRows()}.
+ */
+public abstract class VibeScreen extends Screen {
+   public static final int PANEL = 0xF0000000;
+   public static final int BORDER = 0x40FFFFFF;
+   public static final int ROW = 0xFF0C0C10;
+   public static final int HOVER = 0xC0B04CC0;
+   public static final int ENABLED = 0x24FFFFFF;
+   public static final int TEXT = 0xFFEDE8F5;
+   public static final int TEXT_DIM = 0xFFA89DB8;
+   public static final int ACCENT = 0xFFF6D6FA;
+   public static final int BG = 0xFF050A0C;
+
+   protected static final int PANEL_W = 236;
+   protected static final int ROW_H = 18;
+   protected static final int GAP = 3;
+   protected static final int PAD = 9;
+   protected static final int HEADER = 26;
+   protected static final int CARD_GAP = 12;
+
+   protected final Screen parent;
+   protected final List<Row> rows = new ArrayList<>();
+   private Buttons buttons;
+   protected Dropdown openDropdown;
+   private Dropdown closingDropdown;
+   private float openAnim;
+   private float closeAnim;
+   private Row dragging;
+   private long lastFrame = System.nanoTime();
+   protected float dt;
+   private double mouseX;
+   private double mouseY;
+   protected int px;
+   protected int py;
+   protected int panelH;
+   protected int cardX;
+   private int listTop;
+   private int listH;
+   private int contentH;
+   private double scroll;
+
+   protected VibeScreen(String title, Screen parent) {
+      super(Component.literal(title));
+      this.parent = parent;
+   }
+
+   /** Add this screen's rows with {@code rows.add(...)}. The button row is added after. */
+   protected abstract void buildRows();
+
+   /** Width of the card on the right, or 0 for none. */
+   protected int cardWidth() {
+      return 0;
+   }
+
+   protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+   }
+
+   protected String headerHint() {
+      return "V" + VibeAddons.version();
+   }
+
+   /** Called when the screen closes. Save settings here. */
+   protected void save() {
+   }
+
+   /** Restores defaults. Return false (the default) to hide the Reset button. */
+   protected boolean reset() {
+      return false;
+   }
+
+   protected boolean canReset() {
+      return false;
+   }
+
+   protected void drawScreenBackground(GuiGraphicsExtractor g) {
+      g.fill(0, 0, this.width, this.height, BG);
+   }
+
+   @Override
+   protected void init() {
+      this.rows.clear();
+      this.openDropdown = null;
+      this.closingDropdown = null;
+      this.buildRows();
+      this.buttons = new Buttons();
+      this.contentH = this.rows.size() * (ROW_H + GAP);
+      int maxList = Math.max(ROW_H + GAP, this.height - 20 - HEADER - (ROW_H + GAP + 5) - PAD - 2);
+      this.listH = Math.min(this.contentH, maxList);
+      this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
+      int card = this.cardWidth();
+      int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
+      this.px = (this.width - total) / 2;
+      this.py = (this.height - this.panelH) / 2;
+      this.cardX = this.px + PANEL_W + CARD_GAP;
+      this.listTop = this.py + HEADER;
+      this.buttons.x = this.px + PAD;
+      this.buttons.y = this.listTop + this.listH + 5;
+      this.buttons.w = PANEL_W - 2 * PAD;
+      this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
+      this.layout();
+   }
+
+   private void layout() {
+      int y = this.listTop - (int)Math.round(this.scroll);
+      for (Row r : this.rows) {
+         r.x = this.px + PAD;
+         r.y = y;
+         r.w = PANEL_W - 2 * PAD;
+         y += ROW_H + GAP;
+      }
+   }
+
+   private boolean inList(double mx, double my) {
+      return my >= this.listTop && my < this.listTop + this.listH;
+   }
+
+   public static int alpha(int argb, float a) {
+      int al = Math.round((argb >>> 24 & 0xFF) * Math.max(0.0F, Math.min(1.0F, a)));
+      return al << 24 | argb & 0xFFFFFF;
+   }
+
+   public static float ease(float t) {
+      t = Math.max(0.0F, Math.min(1.0F, t));
+      float u = 1.0F - t;
+      return 1.0F - u * u * u;
+   }
+
+   protected void openDropdownNow(Dropdown d) {
+      if (this.openDropdown != null) {
+         this.closingDropdown = this.openDropdown;
+         this.closeAnim = this.openAnim;
+      }
+      this.openDropdown = d;
+      this.openAnim = 0.0F;
+   }
+
+   protected void closeDropdown() {
+      if (this.openDropdown != null) {
+         this.closingDropdown = this.openDropdown;
+         this.closeAnim = this.openAnim;
+         this.openDropdown = null;
+      }
+   }
+
+   @Override
+   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      long now = System.nanoTime();
+      this.dt = Math.min(0.1F, (float)(now - this.lastFrame) / 1.0E9F);
+      this.lastFrame = now;
+      this.drawScreenBackground(g);
+   }
+
+   @Override
+   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      this.mouseX = mx;
+      this.mouseY = my;
+      super.extractRenderState(g, mx, my, partialTick);
+      if (this.openDropdown != null) {
+         this.openAnim = Math.min(1.0F, this.openAnim + this.dt / 0.18F);
+      }
+      if (this.closingDropdown != null) {
+         this.closeAnim -= this.dt / 0.14F;
+         if (this.closeAnim <= 0.0F) {
+            this.closingDropdown = null;
+         }
+      }
+
+      Draw.roundFill(g, this.px, this.py, PANEL_W, this.panelH, 6, PANEL);
+      Draw.roundOutline(g, this.px, this.py, PANEL_W, this.panelH, 6, BORDER);
+      g.text(this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
+      String hint = this.headerHint();
+      g.text(this.font, hint, this.px + PANEL_W - PAD - 1 - this.font.width(hint), this.py + PAD, TEXT_DIM, false);
+
+      boolean overList = this.openDropdown != null && this.openDropdown.hoveredItem(mx, my) >= 0;
+      this.layout();
+      g.enableScissor(this.px, this.listTop, this.px + PANEL_W, this.listTop + this.listH);
+      for (Row r : this.rows) {
+         boolean hover = this.dragging == r || this.dragging == null && !overList && this.inList(mx, my) && r.contains(mx, my);
+         r.tickHover(hover);
+         if (r.y + ROW_H >= this.listTop && r.y < this.listTop + this.listH) {
+            r.draw(g);
+         }
+      }
+      g.disableScissor();
+
+      if (this.contentH > this.listH) {
+         int trackX = this.px + PANEL_W - 4;
+         int thumbH = Math.max(12, this.listH * this.listH / this.contentH);
+         int thumbY = this.listTop + (int)Math.round((this.listH - thumbH) * (this.scroll / (this.contentH - this.listH)));
+         Draw.roundFill(g, trackX, thumbY, 2, thumbH, 1, 0x60FFFFFF);
+      }
+
+      this.buttons.tickHover(false);
+      this.buttons.draw(g);
+
+      int card = this.cardWidth();
+      if (card > 0) {
+         Draw.roundFill(g, this.cardX, this.py, card, this.panelH, 6, PANEL);
+         Draw.roundOutline(g, this.cardX, this.py, card, this.panelH, 6, BORDER);
+         this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);
+      }
+
+      if (this.closingDropdown != null || this.openDropdown != null) {
+         g.nextStratum();
+      }
+      if (this.closingDropdown != null) {
+         this.closingDropdown.drawList(g, this.closeAnim, mx, my, false);
+      }
+      if (this.openDropdown != null) {
+         this.openDropdown.drawList(g, this.openAnim, mx, my, true);
+      }
+   }
+
+   @Override
+   public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+      double mx = e.x();
+      double my = e.y();
+      if (this.openDropdown != null) {
+         Dropdown d = this.openDropdown;
+         boolean handled = d.clickList(mx, my) || d.contains(mx, my);
+         this.closeDropdown();
+         if (handled) {
+            return true;
+         }
+      }
+      if (this.buttons.contains(mx, my)) {
+         this.buttons.click(mx, my);
+         return true;
+      }
+      if (this.inList(mx, my)) {
+         for (Row r : this.rows) {
+            if (r.contains(mx, my)) {
+               r.click(mx, my);
+               return true;
+            }
+         }
+      }
+      return super.mouseClicked(e, doubleClick);
+   }
+
+   @Override
+   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.dragging != null) {
+         this.dragging.drag(e.x());
+         return true;
+      }
+      return super.mouseDragged(e, dx, dy);
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent e) {
+      this.dragging = null;
+      return super.mouseReleased(e);
+   }
+
+   @Override
+   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+      if (this.contentH > this.listH && this.openDropdown == null) {
+         this.scroll = Math.max(0.0, Math.min(this.contentH - this.listH, this.scroll - sy * (ROW_H + GAP)));
+         return true;
+      }
+      return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public void onClose() {
+      this.save();
+      this.minecraft.gui.setScreen(this.parent);
+   }
+
+   @Override
+   public boolean isPauseScreen() {
+      return false;
+   }
+
+   // ---------------------------------------------------------------- rows
+
+   public abstract class Row {
+      protected final String label;
+      public int x;
+      public int y;
+      public int w;
+      public int h = ROW_H;
+      protected float hoverAnim;
+
+      protected Row(String label) {
+         this.label = label;
+      }
+
+      public boolean contains(double mx, double my) {
+         return mx >= this.x && mx < this.x + this.w && my >= this.y && my < this.y + this.h;
+      }
+
+      protected boolean enabled() {
+         return false;
+      }
+
+      protected abstract String value();
+
+      protected void click(double mx, double my) {
+      }
+
+      protected void drag(double mx) {
+      }
+
+      protected void tickHover(boolean hover) {
+         float target = hover ? 1.0F : 0.0F;
+         this.hoverAnim += (target - this.hoverAnim) * Math.min(1.0F, VibeScreen.this.dt * 18.0F);
+      }
+
+      protected void draw(GuiGraphicsExtractor g) {
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ROW);
+         if (this.enabled()) {
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ENABLED);
+         }
+         if (this.hoverAnim > 0.01F) {
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, alpha(HOVER, this.hoverAnim));
+         }
+         int ty = this.y + (this.h - 8) / 2;
+         g.text(VibeScreen.this.font, Draw.title(this.label), this.x + 7, ty, TEXT, false);
+         String v = Draw.title(this.value());
+         g.text(VibeScreen.this.font, v, this.x + this.w - 7 - VibeScreen.this.font.width(v), ty, this.hoverAnim > 0.5F ? TEXT : TEXT_DIM, false);
+      }
+   }
+
+   /** Section heading inside the list. */
+   public class Header extends Row {
+      public Header(String label) {
+         super(label);
+      }
+
+      @Override
+      protected String value() {
+         return "";
+      }
+
+      @Override
+      protected void tickHover(boolean hover) {
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         int ty = this.y + this.h - 10;
+         g.text(VibeScreen.this.font, Draw.title(this.label), this.x + 2, ty, ACCENT, false);
+         g.fill(this.x + 4 + VibeScreen.this.font.width(Draw.title(this.label)), ty + 4, this.x + this.w, ty + 5, 0x30FFFFFF);
+      }
+   }
+
+   public class Slider extends Row {
+      final double min;
+      final double max;
+      final DoubleSupplier get;
+      final DoubleConsumer set;
+      final DoubleFunction<String> fmt;
+      final double step;
+
+      public Slider(String label, double min, double max, DoubleSupplier get, DoubleConsumer set, DoubleFunction<String> fmt) {
+         this(label, min, max, 0.0, get, set, fmt);
+      }
+
+      /** step &gt; 0 snaps the value to multiples of step. */
+      public Slider(String label, double min, double max, double step, DoubleSupplier get, DoubleConsumer set, DoubleFunction<String> fmt) {
+         super(label);
+         this.step = step;
+         this.min = min;
+         this.max = max;
+         this.get = get;
+         this.set = set;
+         this.fmt = fmt;
+      }
+
+      @Override
+      protected String value() {
+         return this.fmt.apply(this.get.getAsDouble());
+      }
+
+      double frac() {
+         return (this.get.getAsDouble() - this.min) / (this.max - this.min);
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         VibeScreen.this.dragging = this;
+         this.drag(mx);
+      }
+
+      @Override
+      protected void drag(double mx) {
+         double f = Math.max(0.0, Math.min(1.0, (mx - this.x - 4.0) / (this.w - 8)));
+         double v = this.min + (this.max - this.min) * f;
+         if (this.step > 0.0) {
+            v = Math.max(this.min, Math.min(this.max, Math.round(v / this.step) * this.step));
+         }
+         this.set.accept(v);
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         super.draw(g);
+         int ty = this.y + this.h - 4;
+         int tw = this.w - 8;
+         Draw.roundFill(g, this.x + 4, ty, tw, 2, 1, 0xFF2A2833);
+         int fw = (int)Math.round(tw * this.frac());
+         Draw.roundFill(g, this.x + 4, ty, Math.max(2, fw), 2, 1, this.hoverAnim > 0.5F ? 0xFFF6D6FA : 0xFFD8D0E8);
+      }
+   }
+
+   public class Toggle extends Row {
+      final BooleanSupplier get;
+      final Consumer<Boolean> set;
+      float fillAnim;
+
+      public Toggle(String label, BooleanSupplier get, Consumer<Boolean> set) {
+         super(label);
+         this.get = get;
+         this.set = set;
+         this.fillAnim = get.getAsBoolean() ? 1.0F : 0.0F;
+      }
+
+      @Override
+      protected String value() {
+         return "";
+      }
+
+      @Override
+      protected boolean enabled() {
+         return this.get.getAsBoolean();
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         this.set.accept(!this.get.getAsBoolean());
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         super.draw(g);
+         this.drawBox(g, this.x + this.w - 7 - 10);
+      }
+
+      protected void drawBox(GuiGraphicsExtractor g, int bx) {
+         this.fillAnim += ((this.get.getAsBoolean() ? 1.0F : 0.0F) - this.fillAnim) * Math.min(1.0F, VibeScreen.this.dt * 16.0F);
+         int box = 10;
+         int by = this.y + (this.h - box) / 2;
+         Draw.roundOutline(g, bx, by, box, box, 2, this.hoverAnim > 0.5F ? 0xFFF6D6FA : 0xFFCFC6DC);
+         int inner = box - 4;
+         int size = Math.round(inner * this.fillAnim);
+         if (size > 0) {
+            int off = (inner - size) / 2;
+            Draw.roundFill(g, bx + 2 + off, by + 2 + off, size, size, 1, alpha(0xFFF4EEFA, Math.min(1.0F, this.fillAnim * 1.5F)));
+         }
+      }
+   }
+
+   /** Row that opens another screen when clicked. */
+   public class Link extends Row {
+      final Supplier<Screen> target;
+      final Supplier<String> value;
+
+      public Link(String label, Supplier<String> value, Supplier<Screen> target) {
+         super(label);
+         this.value = value;
+         this.target = target;
+      }
+
+      @Override
+      protected String value() {
+         return this.value.get() + "  ›";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         Screen s = this.target.get();
+         if (s != null) {
+            VibeScreen.this.save();
+            VibeScreen.this.minecraft.gui.setScreen(s);
+         }
+      }
+   }
+
+   public class Dropdown extends Row {
+      protected final Supplier<String[]> optionsSupplier;
+      final IntSupplier get;
+      final IntConsumer set;
+      protected String[] options;
+      static final int ITEM_H = 15;
+
+      public Dropdown(String label, String[] options, IntSupplier get, IntConsumer set) {
+         this(label, () -> options, get, set);
+      }
+
+      public Dropdown(String label, Supplier<String[]> options, IntSupplier get, IntConsumer set) {
+         super(label);
+         this.optionsSupplier = options;
+         this.get = get;
+         this.set = set;
+         this.options = options.get();
+      }
+
+      protected String current() {
+         int i = this.get.getAsInt();
+         return i >= 0 && i < this.options.length ? this.options[i] : "Custom";
+      }
+
+      @Override
+      protected String value() {
+         this.options = this.optionsSupplier.get();
+         return this.current() + (VibeScreen.this.openDropdown == this ? "  ▴" : "  ▾");
+      }
+
+      @Override
+      protected boolean enabled() {
+         return VibeScreen.this.openDropdown == this;
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         this.options = this.optionsSupplier.get();
+         if (VibeScreen.this.openDropdown == this) {
+            VibeScreen.this.closeDropdown();
+         } else if (this.options.length > 0) {
+            VibeScreen.this.openDropdownNow(this);
+         }
+      }
+
+      int listY() {
+         return this.y + this.h + 2;
+      }
+
+      int listH() {
+         return this.options.length * ITEM_H + 4;
+      }
+
+      public int hoveredItem(double mx, double my) {
+         int ly = this.listY() + 2;
+         return mx >= this.x && mx < this.x + this.w && my >= ly && my < ly + this.options.length * ITEM_H ? (int)((my - ly) / ITEM_H) : -1;
+      }
+
+      void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
+         float e = ease(anim);
+         int vis = Math.max(1, Math.round(this.listH() * e));
+         int ly = this.listY();
+         int slide = Math.round((1.0F - e) * -6.0F);
+         Draw.roundFill(g, this.x, ly, this.w, vis, 4, alpha(0xFA000000, e));
+         Draw.roundOutline(g, this.x, ly, this.w, vis, 4, alpha(0x50D0C0E0, e));
+         g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
+         int hov = interactive ? this.hoveredItem(mx, my) : -1;
+         for (int i = 0; i < this.options.length; i++) {
+            int iy = ly + 2 + i * ITEM_H + slide;
+            boolean sel = i == this.get.getAsInt();
+            if (sel) {
+               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
+            }
+            if (i == hov) {
+               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
+            }
+            g.text(VibeScreen.this.font, Draw.title(this.options[i]), this.x + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
+         }
+         g.disableScissor();
+      }
+
+      boolean clickList(double mx, double my) {
+         int i = this.hoveredItem(mx, my);
+         if (i >= 0 && i < this.options.length) {
+            this.set.accept(i);
+            return true;
+         }
+         return false;
+      }
+   }
+
+   /** Reset / Done (or just Done) at the bottom of the panel. */
+   private class Buttons extends Row {
+      float lh;
+      float rh;
+
+      Buttons() {
+         super("");
+      }
+
+      @Override
+      protected String value() {
+         return "";
+      }
+
+      private int split() {
+         return VibeScreen.this.canReset() ? this.w / 2 : 0;
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         if (mx < this.x + this.split()) {
+            VibeScreen.this.reset();
+            VibeScreen.this.closeDropdown();
+         } else {
+            VibeScreen.this.onClose();
+         }
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         int half = this.split();
+         boolean in = this.contains(VibeScreen.this.mouseX, VibeScreen.this.mouseY)
+            && VibeScreen.this.dragging == null
+            && VibeScreen.this.openDropdown == null;
+         float k = Math.min(1.0F, VibeScreen.this.dt * 18.0F);
+         this.lh += ((in && VibeScreen.this.mouseX < this.x + half ? 1.0F : 0.0F) - this.lh) * k;
+         this.rh += ((in && VibeScreen.this.mouseX >= this.x + half ? 1.0F : 0.0F) - this.rh) * k;
+         if (half > 0) {
+            this.button(g, this.x, half - 2, "Reset", this.lh);
+            this.button(g, this.x + half + 2, this.w - half - 2, "Done", this.rh);
+         } else {
+            this.button(g, this.x, this.w, "Done", this.rh);
+         }
+      }
+
+      void button(GuiGraphicsExtractor g, int bx, int bw, String text, float hv) {
+         Draw.roundFill(g, bx, this.y, bw, this.h, 4, ROW);
+         if (hv > 0.01F) {
+            Draw.roundFill(g, bx, this.y, bw, this.h, 4, alpha(HOVER, hv));
+         }
+         g.text(VibeScreen.this.font, text, bx + (bw - VibeScreen.this.font.width(text)) / 2, this.y + (this.h - 8) / 2, TEXT, false);
+      }
+   }
+}

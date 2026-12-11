@@ -1,0 +1,79 @@
+package com.vibeaddons;
+
+import com.vibeaddons.core.FeatureManager;
+import com.vibeaddons.core.VibeCommand;
+import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
+import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
+import com.vibeaddons.core.ui.VibeMenuScreen;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import com.vibeaddons.core.ui.Draw;
+import com.vibeaddons.core.update.UpdatePopup;
+import com.vibeaddons.core.update.Updater;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.network.chat.Component;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+
+public final class VibeAddons implements ClientModInitializer {
+   public static final String MOD_ID = "vibeaddons";
+   public static final String NAME = "Vibe Addons";
+
+   /** Shared Controls category for every feature's key bindings. */
+   public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(id("main"));
+
+   public static Identifier id(String path) {
+      return Identifier.fromNamespaceAndPath(MOD_ID, path);
+   }
+
+   public static String version() {
+      return FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+   }
+
+   private static KeyMapping menuKey;
+   private static boolean openMenu;
+   private static long nextCheck = System.currentTimeMillis() + 300000L;
+   private static boolean announced;
+
+   /** Opens the main menu on the next tick (safe to call from commands, which run while chat is open). */
+   public static void requestOpenMenu() {
+      openMenu = true;
+   }
+
+   @Override
+   public void onInitializeClient() {
+      // Register every feature here. Each one lives in its own package under features/.
+      FeatureManager.register(GalaxyHandFeature.INSTANCE);
+      FeatureManager.register(TunnelMapsFeature.INSTANCE);
+
+      FeatureManager.init();
+      VibeCommand.register();
+      UpdatePopup.register();
+      Updater.checkAsync();
+      // Right Shift opens the main menu by default.
+      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, 344, KEY_CATEGORY));
+      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         while (menuKey.consumeClick()) {
+            openMenu = true;
+         }
+         if (openMenu && client.gui.screen() == null) {
+            openMenu = false;
+            client.gui.setScreen(new VibeMenuScreen(null));
+         }
+         if (System.currentTimeMillis() >= nextCheck) {
+            nextCheck = System.currentTimeMillis() + (5L + (long)(Math.random() * 5.0)) * 60000L;
+            Updater.State st = Updater.state();
+            if (st == Updater.State.UP_TO_DATE || st == Updater.State.FAILED || st == Updater.State.IDLE) {
+               Updater.checkAsync();
+            }
+         }
+         if (Updater.state() == Updater.State.AVAILABLE && !announced && client.player != null) {
+            announced = true;
+            client.player.sendOverlayMessage(Component.literal(
+               Draw.title("§dVibe Addons V" + Updater.latestVersion() + " is out §7- open any menu or /vibe update")));
+         }
+      });
+   }
+}

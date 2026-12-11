@@ -9,4 +9,4 @@ pluginManagement {
 	}
 }
 
-rootProject.name = 'skyblock-client'
+rootProject.name = 'vibe-addons'
