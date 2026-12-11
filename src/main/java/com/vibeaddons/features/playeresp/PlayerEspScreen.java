@@ -1,7 +1,6 @@
 package com.vibeaddons.features.playeresp;
 
 import com.vibeaddons.core.JsonConfig;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -10,12 +9,6 @@ public class PlayerEspScreen extends VibeScreen {
       super("Player ESP", parent);
    }
 
-   private static final String[] COLORS = new String[Colors.NAMES.length + 1];
-
-   static {
-      COLORS[0] = "Galaxy (animated)";
-      System.arraycopy(Colors.NAMES, 0, COLORS, 1, Colors.NAMES.length);
-   }
 
    @Override
    protected void buildRows() {
@@ -31,7 +24,7 @@ public class PlayerEspScreen extends VibeScreen {
          }
       }));
       this.rows.add(new Header("Style"));
-      this.rows.add(new Dropdown("Color", COLORS, () -> c.color, v -> c.color = v));
+      this.rows.add(new ColorPicker("Color", c::palette, v -> c.colour = v));
       this.rows.add(new Toggle("Glow outline", () -> c.glow, v -> c.glow = v));
       this.rows.add(new Toggle("Model fill", () -> c.modelFill, v -> c.modelFill = v));
       this.rows.add(new Toggle("Box", () -> c.box, v -> c.box = v));

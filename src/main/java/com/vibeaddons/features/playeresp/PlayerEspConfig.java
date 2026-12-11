@@ -10,8 +10,17 @@ public final class PlayerEspConfig {
    /** Highlight everyone in your party. */
    public boolean partyEsp = false;
 
-   /** 0 = animated Galaxy colours, 1-16 = a fixed Minecraft colour (Colors index + 1). */
+   /** Old setting (0 = Galaxy, n = Colors index + 1); only read to migrate into colour. */
    public int color = 0;
+   /** Palette index; -1 = not set yet (migrate from color). Default Chroma. */
+   public int colour = -1;
+
+   public int palette() {
+      if (this.colour < 0) {
+         this.colour = this.color > 0 ? this.color - 1 : com.vibeaddons.core.ui.Palette.CHROMA;
+      }
+      return this.colour;
+   }
    /** Glowing outline around the player's shape. */
    public boolean glow = true;
    /** See-through coloured fill on the player model. */
