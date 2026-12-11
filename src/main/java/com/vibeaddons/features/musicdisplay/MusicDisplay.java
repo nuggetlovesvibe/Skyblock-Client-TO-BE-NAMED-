@@ -9,6 +9,7 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Draw;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -156,7 +157,8 @@ public final class MusicDisplay extends Feature {
    }
 
    static int lyricsHeight(MusicDisplayConfig c) {
-      return (c.lyricsAround * 2 + 1) * LINE + PAD * 2 - 2;
+      // Normal size fits one row per line; it grows when long lines wrap onto extra rows.
+      return Math.max(c.lyricsAround * 2 + 1, lastRows) * LINE + PAD * 2 - 2;
    }
 
    // ------------------------------------------------------------------ music HUD
@@ -240,42 +242,98 @@ public final class MusicDisplay extends Feature {
 
    // ------------------------------------------------------------------ lyrics HUD
 
-   private static void lyricsBox(GuiGraphicsExtractor g, MusicDisplayConfig c) {
+   /** One drawn row of the lyrics box: part of a lyric line. {@code sung} = chars already sung in it (karaoke). */
+   private record Row(String text, int color, int rest, float sung) {
+   }
+
+   /** Height the lyrics box needed last time it was drawn (it grows when long lines wrap). */
+   private static int lastRows;
+
+   private static void lyricsBox(GuiGraphicsExtractor g, MusicDisplayConfig c, int rows) {
+      lastRows = rows;
       Draw.roundFill(g, 0, 0, LYRICS_WIDTH, lyricsHeight(c), 4, Math.round(c.lyricsBackground * 2.55F) << 24);
    }
 
-   private static void lyricLine(GuiGraphicsExtractor g, MusicDisplayConfig c, int row, String text, int color) {
-      lyricLine(g, c, row, text, color, color, 1.0F);
+   /** Splits {@code s} into rows that fit {@code max} px, breaking between words. Returns [start, end) char pairs. */
+   static List<int[]> wrap(String s, int max) {
+      Font f = font();
+      List<int[]> out = new ArrayList<>();
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\S+").matcher(s);
+      int start = -1;
+      int end = -1;
+      while (m.find()) {
+         int ws = m.start();
+         int we = m.end();
+         if (start < 0) {
+            start = ws;
+         } else if (f.width(s.substring(start, we)) > max) {
+            out.add(new int[]{start, end});
+            start = ws;
+         }
+         // A single word too wide for a row: cut it by characters.
+         while (f.width(s.substring(start, we)) > max) {
+            int cut = start + 1;
+            while (cut < we && f.width(s.substring(start, cut + 1)) <= max) {
+               cut++;
+            }
+            out.add(new int[]{start, cut});
+            start = cut;
+         }
+         end = we;
+      }
+      if (start >= 0) {
+         out.add(new int[]{start, end});
+      }
+      if (out.isEmpty()) {
+         out.add(new int[]{0, s.length()});
+      }
+      return out;
    }
 
-   /** Draws a line; the first {@code done} fraction (by width) in {@code sung}, the rest in {@code rest}. */
-   private static void lyricLine(GuiGraphicsExtractor g, MusicDisplayConfig c, int row, String text, int sung, int rest, float done) {
-      Font f = font();
-      String s = fit(text.isEmpty() ? "♪" : text, LYRICS_WIDTH - PAD * 2);
-      int sw = f.width(s);
-      int x = c.lyricsCentered ? (LYRICS_WIDTH - sw) / 2 : PAD;
-      int y = PAD + row * LINE;
-      if (done >= 1.0F) {
-         g.text(f, s, x, y, sung, true);
-         return;
+   /** Wraps one lyric line into rows; {@code sungChars} is how much of the whole line is sung (MAX_VALUE = all). */
+   private static void addRows(List<Row> rows, String text, int sungColor, int restColor, float sungChars) {
+      String s = text.isEmpty() ? "♪" : text;
+      for (int[] r : wrap(s, LYRICS_WIDTH - PAD * 2)) {
+         float inRow = Math.max(0.0F, Math.min(r[1] - r[0], sungChars - r[0]));
+         rows.add(new Row(s.substring(r[0], r[1]), sungColor, restColor, inRow));
       }
-      int split = x + Math.round(sw * Math.max(0.0F, done));
-      g.text(f, s, x, y, rest, true);
-      if (split > x) {
-         // Paint the sung part over it, clipped so the colour sweeps smoothly across letters.
-         g.enableScissor(x - 1, y - 1, split, y + 9);
-         g.text(f, s, x, y, sung, true);
-         g.disableScissor();
+   }
+
+   private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows) {
+      int base = c.lyricsAround * 2 + 1;
+      lyricsBox(g, c, rows.size());
+      // Centre the rows in the box when there are fewer than its normal size.
+      int y = PAD + Math.max(0, base - rows.size()) * LINE / 2;
+      Font f = font();
+      for (Row r : rows) {
+         String s = r.text();
+         int sw = f.width(s);
+         int x = c.lyricsCentered ? (LYRICS_WIDTH - sw) / 2 : PAD;
+         if (r.sung() >= s.length()) {
+            g.text(f, s, x, y, r.color(), true);
+         } else {
+            g.text(f, s, x, y, r.rest(), true);
+            int i = (int)r.sung();
+            int split = x + f.width(s.substring(0, i)) + Math.round((r.sung() - i) * f.width(s.substring(i, i + 1)));
+            if (split > x) {
+               // Paint the sung part over it, clipped so the colour sweeps smoothly across letters.
+               g.enableScissor(x - 1, y - 1, split, y + 9);
+               g.text(f, s, x, y, r.color(), true);
+               g.disableScissor();
+            }
+         }
+         y += LINE;
       }
    }
 
    private static void message(GuiGraphicsExtractor g, MusicDisplayConfig c, String text) {
-      lyricLine(g, c, c.lyricsAround, text, 0xFFAAAAAA);
+      List<Row> rows = new ArrayList<>();
+      addRows(rows, text, 0xFFAAAAAA, 0xFFAAAAAA, Float.MAX_VALUE);
+      drawRows(g, c, rows);
    }
 
    static void drawLyrics(GuiGraphicsExtractor g, NowPlaying.Track t) {
       MusicDisplayConfig c = c();
-      lyricsBox(g, c);
       switch (Lyrics.state()) {
          case LOADING, NONE -> message(g, c, "Loading lyrics...");
          case NOT_FOUND -> message(g, c, "No lyrics found");
@@ -288,61 +346,39 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
+            long pos = t.position() + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
-               idx = Lyrics.current(ls, t.position() + Math.round(c.lyricsOffset * 1000.0F));
+               idx = Lyrics.current(ls, pos);
             } else {
                // Not timed: estimate from how far into the song we are.
                idx = t.duration() > 0L ? (int)(ls.size() * (t.position() / (double)t.duration())) : 0;
                idx = Math.max(0, Math.min(ls.size() - 1, idx));
             }
-            float done = 1.0F;
+            float sung = Float.MAX_VALUE;
             if (Lyrics.state() == Lyrics.State.SYNCED && idx >= 0 && (c.karaoke || ls.get(idx).instrumental())) {
-               done = karaoke(ls, idx, t.position() + Math.round(c.lyricsOffset * 1000.0F));
+               sung = ls.get(idx).sung(pos);
             }
-            drawLines(g, c, ls, idx, done);
+            drawLines(g, c, ls, idx, sung);
          }
       }
    }
 
-   /** How far through line {@code idx} the singer is, as a fraction of the line's width (0..1). */
-   static float karaoke(List<Lyrics.Line> ls, int idx, long pos) {
-      Lyrics.Line l = ls.get(idx);
-      String s = l.text();
-      Font f = font();
-      int w = f.width(s);
-      if (w <= 0) {
-         return 1.0F;
-      }
-      float chars = Math.max(0.0F, Math.min(s.length(), l.sung(pos)));
-      int i = (int)chars;
-      float px = f.width(s.substring(0, i)) + (i < s.length() ? (chars - i) * f.width(s.substring(i, i + 1)) : 0.0F);
-      return Math.min(1.0F, px / w);
-   }
-
-   private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx) {
-      drawLines(g, c, ls, idx, 1.0F);
-   }
-
-   private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx, float done) {
+   private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx, float sung) {
       int n = c.lyricsAround;
+      List<Row> rows = new ArrayList<>();
       for (int r = -n; r <= n; r++) {
          int i = idx + r;
          if (i < 0 || i >= ls.size()) {
             continue;
          }
-         int color;
          if (r == 0) {
-            if (done < 1.0F) {
-               lyricLine(g, c, r + n, ls.get(i).text(), Colors.argb(c.lyricsColor), 0xFFFFFFFF, done);
-               continue;
-            }
-            color = Colors.argb(c.lyricsColor);
+            addRows(rows, ls.get(i).text(), Colors.argb(c.lyricsColor), 0xFFFFFFFF, sung);
          } else {
             int a = Math.max(0x50, 0xC0 - (Math.abs(r) - 1) * 0x40);
-            color = a << 24 | 0xAAAAAA;
+            addRows(rows, ls.get(i).text(), a << 24 | 0xAAAAAA, 0, Float.MAX_VALUE);
          }
-         lyricLine(g, c, r + n, ls.get(i).text(), color);
       }
+      drawRows(g, c, rows);
    }
 
    private static final List<Lyrics.Line> SAMPLE_LYRICS = List.of(
@@ -359,7 +395,6 @@ public final class MusicDisplay extends Feature {
          drawLyrics(g, t);
          return;
       }
-      lyricsBox(g, c);
-      drawLines(g, c, SAMPLE_LYRICS, 1, c.karaoke ? 0.55F : 1.0F);
+      drawLines(g, c, SAMPLE_LYRICS, 1, c.karaoke ? 14.0F : Float.MAX_VALUE);
    }
 }
