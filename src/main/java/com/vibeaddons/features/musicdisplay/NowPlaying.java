@@ -1,5 +1,6 @@
 package com.vibeaddons.features.musicdisplay;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -12,9 +13,15 @@ import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.Locale;
 import javax.imageio.ImageIO;
@@ -55,6 +62,10 @@ public final class NowPlaying {
    private static volatile int[] pendingArt;
    private static DynamicTexture coverTex;
    private static volatile boolean hasCover;
+   /** Track key the app sent cover art for, and the key we already asked iTunes about. */
+   private static volatile String artKey = "";
+   private static volatile String lookupKey = "";
+   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
    private NowPlaying() {
    }
@@ -196,8 +207,18 @@ public final class NowPlaying {
       if (playing && upd > 0L && since >= 0L && since < Math.max(dur, 1L) + 5000L) {
          pos += since;
       }
+      String artist = str(o, "artist");
+      String album = str(o, "album");
+      // Apple Music puts "Artist — Album" in the artist field and leaves the album empty.
+      int dash = artist.indexOf(" \u2014 ");
+      if (dash > 0) {
+         if (album.isEmpty()) {
+            album = artist.substring(dash + 3).trim();
+         }
+         artist = artist.substring(0, dash).trim();
+      }
       Track old = track;
-      Track next = new Track(str(o, "app"), title, str(o, "artist"), str(o, "album"), playing, dur, pos, now);
+      Track next = new Track(str(o, "app"), title, artist, album, playing, dur, pos, now);
       // Keep the old (smooth) clock unless the reported position drifted by more than 1.5s.
       if (old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur
          && Math.abs(old.position() - Math.min(dur > 0 ? dur : Long.MAX_VALUE, Math.max(0L, pos))) < 1500L) {
@@ -212,11 +233,86 @@ public final class NowPlaying {
       if (!art.isEmpty() && art.hashCode() != artHash) {
          artHash = art.hashCode();
          try {
-            pendingArt = decode(Base64.getDecoder().decode(art));
+            int[] px = decode(Base64.getDecoder().decode(art));
+            if (px != null) {
+               pendingArt = px;
+               artKey = next.key();
+            }
          } catch (Exception e) {
             LOG.debug("Couldn't read cover art", e);
          }
       }
+      // No cover from the app (Apple Music doesn't share one): look it up on iTunes after a short wait.
+      String key = next.key();
+      if (!key.equals(artKey) && !key.equals(lookupKey)
+         && (isAppleMusic(next.app()) || old != null && old.key().equals(key) && now - firstSeen >= 3000L)) {
+         lookupKey = key;
+         Track t = next;
+         Thread th = new Thread(() -> fetchCover(t), "Vibe Music Cover");
+         th.setDaemon(true);
+         th.start();
+      }
+      if (old == null || !old.key().equals(key)) {
+         firstSeen = now;
+      }
+   }
+
+   private static long firstSeen;
+
+   static boolean isAppleMusic(String app) {
+      return app.toLowerCase(Locale.ROOT).contains("applemusic");
+   }
+
+   private static String enc(String s) {
+      return URLEncoder.encode(s, StandardCharsets.UTF_8);
+   }
+
+   /** Finds the cover on the free iTunes Search API (no key) and queues it if the song is still playing. */
+   private static void fetchCover(Track t) {
+      try {
+         String term = (t.artist() + " " + t.title()).trim();
+         JsonObject res = JsonParser.parseString(get("https://itunes.apple.com/search?media=music&entity=song&limit=10&term=" + enc(term), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)))
+            .getAsJsonObject();
+         String url = null;
+         int bestScore = -1;
+         for (JsonElement e : res.getAsJsonArray("results")) {
+            JsonObject r = e.getAsJsonObject();
+            if (!r.has("artworkUrl100")) {
+               continue;
+            }
+            int score = (same(r, "trackName", t.title()) ? 2 : 0) + (same(r, "artistName", t.artist()) ? 2 : 0) + (same(r, "collectionName", t.album()) ? 1 : 0);
+            if (score > bestScore) {
+               bestScore = score;
+               url = r.get("artworkUrl100").getAsString();
+            }
+         }
+         if (url == null) {
+            return;
+         }
+         byte[] img = get(url.replace("100x100bb", "300x300bb"), HttpResponse.BodyHandlers.ofByteArray());
+         int[] px = decode(img);
+         Track now = track;
+         // Only use it if the app hasn't sent real art meanwhile and the same song is still on.
+         if (px != null && now != null && now.key().equals(t.key()) && !t.key().equals(artKey)) {
+            pendingArt = px;
+         }
+      } catch (Exception e) {
+         LOG.debug("Couldn't look up cover art", e);
+      }
+   }
+
+   private static boolean same(JsonObject o, String k, String v) {
+      return !v.isEmpty() && o.has(k) && o.get(k).getAsString().equalsIgnoreCase(v);
+   }
+
+   private static <T> T get(String url, HttpResponse.BodyHandler<T> body) throws Exception {
+      HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10))
+         .header("User-Agent", "VibeAddons/" + VibeAddons.version()).GET().build();
+      HttpResponse<T> r = HTTP.send(req, body);
+      if (r.statusCode() != 200) {
+         throw new Exception("HTTP " + r.statusCode());
+      }
+      return r.body();
    }
 
    /** Square-crops and scales the cover to COVER_SIZE, returns ARGB pixels. */

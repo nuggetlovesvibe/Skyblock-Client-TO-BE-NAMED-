@@ -12,6 +12,8 @@ public final class MusicDisplayConfig {
    public boolean showAlbum = false;
    public boolean showBar = true;
    public boolean showTimes = true;
+   /** Slide long artist / album text instead of cutting it with "...". */
+   public boolean scrollText = true;
    public boolean hideWhenPaused = false;
    public boolean hideWhenNothing = true;
    public int background = 60;
@@ -27,6 +29,8 @@ public final class MusicDisplayConfig {
    public int lyricsBackground = 40;
    /** Colour index of the line being sung (Light Purple). */
    public int lyricsColor = 13;
+   /** Fill the current line with colour as it's sung, karaoke style (timed lyrics only). */
+   public boolean karaoke = false;
    public HudPos lyricsPos = new HudPos(0.35F, 0.05F);
 
    public static MusicDisplayConfig get() {
