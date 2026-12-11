@@ -23,16 +23,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: build
         run: chmod +x ./gradlew && ./gradlew build
-      - name: TEMP dump classes
-        if: always()
-        run: |
-          J1=$(find ~/.gradle /home/runner/work -name "minecraft-client*.jar" 2>/dev/null | grep -v sources | head -1); echo "$J1"
-          m() { javap -p -c -cp "$J1" "$1" | awk -v pat="$2" '/^  [a-z].*[(]/{p=0; n=split(pat,a,","); for(i=1;i<=n;i++) if(index($0, " " a[i] "(")) p=1} p' | grep -vE "^ +[0-9]+: (aload|iload|fload|dload|astore|istore|fstore|dstore|dup|pop)" | head -${3:-120}; }
-          m net.minecraft.client.gui.Hud extractChat 80
-          m net.minecraft.client.Camera calculateFov,getFov,tickFov,extractRenderState,update 260
-          m net.minecraft.client.MouseHandler onScroll,turnPlayer 220
-          m net.minecraft.client.gui.screens.inventory.EffectsInInventory canSeeEffects,extractRenderState 80
-          m net.minecraft.client.gui.screens.inventory.InventoryScreen showsActiveEffects,extractRenderState 60
       # Starts the real game headless and force-applies every mixin, so a wrong injection target fails the build
       # instead of crashing players on launch.
       - name: check mixins in game

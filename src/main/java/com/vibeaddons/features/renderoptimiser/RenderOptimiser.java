@@ -44,7 +44,7 @@ public final class RenderOptimiser extends Feature {
    private static final List<String> HEALER_ORB_NAMES = List.of("ABILITY DAMAGE", "DAMAGE", "DEFENSE");
 
    private RenderOptimiser() {
-      super("renderoptimiser", "Render Optimiser", "Text shadow, fog, full bright, and hide particles, fire, blindness and dungeon clutter", Category.VISUAL, false);
+      super("renderoptimiser", "Render Optimiser", "Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter", Category.VISUAL, false);
    }
 
    @Override
