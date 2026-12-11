@@ -6,7 +6,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -64,20 +63,50 @@ public final class ChatCopier {
       });
    }
 
+   private static java.lang.reflect.Field chatField;
+
+   /** The HUD's chat component, found by type so it survives renames. */
+   private static ChatComponent chat(Minecraft mc) throws Exception {
+      Object hud = mc.gui.hud;
+      if (chatField == null) {
+         for (Class<?> k = hud.getClass(); k != null && chatField == null; k = k.getSuperclass()) {
+            for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+               if (ChatComponent.class.isAssignableFrom(f.getType())) {
+                  f.setAccessible(true);
+                  chatField = f;
+                  break;
+               }
+            }
+         }
+      }
+      return (ChatComponent)chatField.get(hud);
+   }
+
+   /** First no-argument method on o's class returning the given type (record accessors). */
+   private static Object call(Object o, Class<?> type) throws Exception {
+      for (java.lang.reflect.Method m : o.getClass().getMethods()) {
+         if (m.getParameterCount() == 0 && type.isAssignableFrom(m.getReturnType()) && m.getDeclaringClass() != Object.class) {
+            return m.invoke(o);
+         }
+      }
+      return null;
+   }
+
    /** Plain text of the whole chat message under the mouse, or null. */
    static String messageAt(double mx, double my) {
       try {
          Minecraft mc = Minecraft.getInstance();
-         ChatComponent chat = mc.gui.getChat();
+         ChatComponent chat = chat(mc);
          double scale = mc.options.chatScale().get();
          int lineH = (int)(9.0 * (mc.options.chatLineSpacing().get() + 1.0));
          int height = mc.getWindow().getGuiScaledHeight();
+         int width = ChatComponent.getWidth(mc.options.chatWidth().get());
          double cx = mx / scale - 4.0;
          double cy = (height - my - 40.0) / (scale * lineH);
-         if (cx < -4.0 || cx > chat.getWidth() / scale + 8.0 || cy < 0.0) {
+         if (cx < -4.0 || cx > width + 8.0 || cy < 0.0) {
             return null;
          }
-         List<GuiMessage.Line> lines = chat.trimmedMessages;
+         List<?> lines = chat.trimmedMessages;
          int idx = (int)Math.floor(cy) + chat.chatScrollbarPos;
          if (idx < 0 || idx >= lines.size()) {
             return null;
@@ -85,15 +114,16 @@ public final class ChatCopier {
          // Lines are newest-first; a message's last wrapped line (endOfEntry) comes first in the list.
          int msg = -1;
          for (int i = 0; i <= idx; i++) {
-            if (lines.get(i).endOfEntry()) {
+            if (Boolean.TRUE.equals(call(lines.get(i), boolean.class))) {
                msg++;
             }
          }
-         List<GuiMessage> all = chat.allMessages;
+         List<?> all = chat.allMessages;
          if (msg < 0 || msg >= all.size()) {
             return null;
          }
-         return ChatFormatting.stripFormatting(all.get(msg).content().getString());
+         Object content = call(all.get(msg), net.minecraft.network.chat.Component.class);
+         return content == null ? null : ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
       } catch (Throwable t) {
          return null;
       }

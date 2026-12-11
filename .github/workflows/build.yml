@@ -23,13 +23,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: build
         run: chmod +x ./gradlew && ./gradlew build
-      - name: TEMP dump chat classes
-        if: always()
-        run: |
-          J=$(find ~/.gradle /home/runner/work -name "minecraft-*merged*.jar" -o -name "minecraft-client*.jar" 2>/dev/null | grep -v sources | head -5); echo "$J"
-          for j in $J; do unzip -l "$j" | grep -iE "gui/components/[A-Za-z]*Chat|GuiMessage|chat/.*Message" | head -40; done
-          J1=$(echo "$J" | head -1)
-          for c in net.minecraft.client.gui.components.ChatComponent net.minecraft.client.gui.Gui; do javap -p -cp "$J1" $c | head -150; done
       # Starts the real game headless and force-applies every mixin, so a wrong injection target fails the build
       # instead of crashing players on launch.
       - name: check mixins in game
