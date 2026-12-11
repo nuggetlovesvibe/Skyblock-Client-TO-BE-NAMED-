@@ -51,6 +51,17 @@ public final class VibeAddons implements ClientModInitializer {
 
    @Override
    public void onInitializeClient() {
+      if ("1".equals(System.getenv("VIBE_MIXIN_AUDIT"))) {
+         // CI only: force every mixin target to load so a bad injection shows up before release.
+         try {
+            org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+            System.out.println("VIBE_AUDIT_OK");
+         } catch (Throwable t) {
+            System.out.println("VIBE_AUDIT_FAIL");
+            t.printStackTrace(System.out);
+         }
+         Runtime.getRuntime().halt(0);
+      }
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
