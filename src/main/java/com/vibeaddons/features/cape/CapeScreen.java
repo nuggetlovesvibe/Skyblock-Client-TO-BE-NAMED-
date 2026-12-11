@@ -45,6 +45,18 @@ public class CapeScreen extends VibeScreen {
       this.rows.add(new Toggle("Show other players' capes", () -> c.showOthers, v -> c.showOthers = v));
       this.rows.add(new Toggle("Animate GIFs", () -> c.animate, v -> c.animate = v));
       this.rows.add(new Slider("GIF speed", 0.25, 3.0, 0.25, () -> c.speed, v -> c.speed = (float)v, v -> String.format("%.2fx", v)));
+      this.rows.add(new Header("Image fit"));
+      this.rows.add(new Slider("Horizontal", 0.0, 100.0, 1.0, () -> this.fit().cx() * 100.0, v -> this.edit(f -> new CapeCrop((float)v / 100.0F, f.cy(), f.w(), f.h())), v -> Math.round(v) + "%"));
+      this.rows.add(new Slider("Vertical", 0.0, 100.0, 1.0, () -> this.fit().cy() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), (float)v / 100.0F, f.w(), f.h())), v -> Math.round(v) + "%"));
+      this.rows.add(new Slider("Width", 3.0, 100.0, 1.0, () -> this.fit().w() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), f.cy(), (float)v / 100.0F, f.h())), v -> Math.round(v) + "%"));
+      this.rows.add(new Slider("Height", 3.0, 100.0, 1.0, () -> this.fit().h() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), f.cy(), f.w(), (float)v / 100.0F)), v -> Math.round(v) + "%"));
+      this.rows.add(new Action("Stretch whole image", () -> "Click", () -> this.edit(f -> CapeCrop.stretch())));
+      this.rows.add(new Action("Fit without stretching", () -> "Click", () -> {
+         CapeImage img = this.ready();
+         if (img != null) {
+            this.edit(f -> CapeCrop.fill(img.width, img.height));
+         }
+      }));
       this.rows.add(new Action("Reset image fit", () -> c.crop() == null ? "Default" : "Click", () -> {
          if (c.crop() != null) {
             c.setCrop(null);
@@ -162,12 +174,14 @@ public class CapeScreen extends VibeScreen {
       if (this.dragMode != 0 && img != null && this.iw > 0) {
          CapeCrop c = this.current(img);
          if (this.dragMode == 1) {
-            c = new CapeCrop(c.cx() + (float)(dx / this.iw), c.cy() + (float)(dy / this.ih), c.w());
+            c = new CapeCrop(c.cx() + (float)(dx / this.iw), c.cy() + (float)(dy / this.ih), c.w(), c.h());
          } else {
-            // Resize around the centre: the corner follows the mouse horizontally.
+            // Free resize: the top-left corner stays put and the bottom-right follows the mouse.
             float left = c.cx() - c.w() / 2.0F;
-            float w = (float)((e.x() - this.ix) / this.iw) - left;
-            c = new CapeCrop(left + w / 2.0F, c.cy(), w);
+            float top = c.cy() - c.h() / 2.0F;
+            float w = Math.max(0.03F, (float)((e.x() - this.ix) / this.iw) - left);
+            float h = Math.max(0.03F, (float)((e.y() - this.iy) / this.ih) - top);
+            c = new CapeCrop(left + w / 2.0F, top + h / 2.0F, w, h);
          }
          this.setCrop(c, img);
          return true;
@@ -186,10 +200,23 @@ public class CapeScreen extends VibeScreen {
       CapeImage img = this.ready();
       if (img != null && this.iw > 0 && mx >= this.cardX && mx < this.cardX + CARD_W) {
          CapeCrop c = this.current(img);
-         this.setCrop(new CapeCrop(c.cx(), c.cy(), c.w() * (sy > 0 ? 0.9F : 1.0F / 0.9F)), img);
+         this.setCrop(new CapeCrop(c.cx(), c.cy(), c.w() * (sy > 0 ? 0.9F : 1.0F / 0.9F), c.h() * (sy > 0 ? 0.9F : 1.0F / 0.9F)), img);
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   /** Current fit, clamped, or the default when no cape is loaded yet. */
+   private CapeCrop fit() {
+      CapeImage img = this.ready();
+      return img == null ? CapeCrop.stretch() : this.current(img);
+   }
+
+   private void edit(java.util.function.UnaryOperator<CapeCrop> change) {
+      CapeImage img = this.ready();
+      if (img != null) {
+         this.setCrop(change.apply(this.current(img)), img);
+      }
    }
 
    private void setCrop(CapeCrop c, CapeImage img) {
