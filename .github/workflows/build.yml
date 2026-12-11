@@ -26,14 +26,15 @@ jobs:
       - name: TEMP dump classes
         if: always()
         run: |
-          J1=$(find ~/.gradle /home/runner/work -name "minecraft-*merged*.jar" -o -name "minecraft-client*.jar" 2>/dev/null | grep -v sources | head -1); echo "$J1"
-          unzip -l "$J1" | grep -iE "Effect.*Inventory|EffectRender|inventory/.*Effect|ChatScreen|Zoom" | head -30
-          for c in net.minecraft.client.gui.components.ChatComponent net.minecraft.client.gui.Hud net.minecraft.client.renderer.GameRenderer net.minecraft.client.MouseHandler net.minecraft.client.gui.screens.inventory.EffectsInInventory net.minecraft.client.gui.screens.inventory.AbstractContainerScreen net.minecraft.client.gui.screens.inventory.InventoryScreen net.minecraft.client.gui.screens.ChatScreen net.minecraft.client.Camera net.minecraft.client.multiplayer.PlayerInfo; do echo "=== $c"; javap -p -cp "$J1" $c | grep -v "lambda\$" | head -200; done
-          echo "=== CODE"
-          javap -p -c -cp "$J1" net.minecraft.client.gui.components.ChatComponent | grep -nE "^  [a-z].*\(|isChatFocused|invoke|getfield" | head -250
-          javap -p -c -cp "$J1" net.minecraft.client.MouseHandler | grep -nE "^  [a-z].*\(|invoke|getfield" | head -250
-          javap -p -c -cp "$J1" net.minecraft.client.renderer.GameRenderer | grep -nE "^  [a-z].*\(|invoke.*(Fov|fov|Double|Options|OptionInstance)" | head -150
-          javap -p -c -cp "$J1" net.minecraft.client.gui.screens.inventory.AbstractContainerScreen | grep -nE "^  [a-z].*\(|Effect" | head -100
+          J1=$(find ~/.gradle /home/runner/work -name "minecraft-client*.jar" 2>/dev/null | grep -v sources | head -1); echo "$J1"
+          m() { javap -p -c -cp "$J1" "$1" | awk -v pat="$2" '/^  [a-z].*\(/{p = ($0 ~ pat)} p' | grep -vE "^ +[0-9]+: (aload|iload|fload|dload|astore|istore|fstore|dstore|dup|pop)" | head -${3:-120}; }
+          javap -p -cp "$J1" 'net.minecraft.client.gui.components.ChatComponent$DisplayMode'
+          m net.minecraft.client.gui.Hud "extractChat\\(" 80
+          m net.minecraft.client.Camera "(calculateFov|getFov|tickFov|extractRenderState|update)\\(" 260
+          m net.minecraft.client.MouseHandler "(onScroll|turnPlayer)\\(" 220
+          m net.minecraft.client.gui.screens.inventory.EffectsInInventory "(canSeeEffects|extractRenderState)\\(" 80
+          m net.minecraft.client.gui.screens.inventory.InventoryScreen "(showsActiveEffects|extractRenderState)\\(" 60
+          javap -p -cp "$J1" net.minecraft.client.multiplayer.chat.GuiMessage 'net.minecraft.client.multiplayer.chat.GuiMessage$Line' | head -40
       # Starts the real game headless and force-applies every mixin, so a wrong injection target fails the build
       # instead of crashing players on launch.
       - name: check mixins in game
