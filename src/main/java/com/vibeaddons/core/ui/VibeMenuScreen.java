@@ -111,6 +111,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
       }
       List<Feature> out = new ArrayList<>();
       for (Category c : Category.values()) {
+         if (c == Category.ALL) {
+            continue;
+         }
          FeatureManager.in(c).stream().filter(this::matches).forEach(out::add);
       }
       return out;
@@ -332,12 +335,15 @@ public class VibeMenuScreen extends VibeBaseScreen {
          c.hover += ((hover ? 1.0F : 0.0F) - c.hover) * Theme.lerp(this.dt, 18.0F);
          float l = c.lit;
          int r = Theme.radius() + 2;
-         // Card: soft translucent body, accent-tinted and outlined when on, lighter on hover.
-         Draw.roundFill(g, x, y, c.w, CARD_H, r, mix(0x12FFFFFF, Theme.accent(0.20F), l));
-         if (c.hover > 0.01F) {
-            Draw.roundFill(g, x, y, c.w, CARD_H, r, VibeScreen.alpha(0x10FFFFFF, c.hover));
+         // Bubble card: dark translucent body, soft light outline, accent glow + left bar when on.
+         Draw.roundFill(g, x, y, c.w, CARD_H, r, mix(mix(0xA0101014, 0xB01A1A22, c.hover), mix(0xB0101014, Theme.accent(0.35F), 0.25F), l));
+         if (l > 0.02F || c.hover > 0.02F) {
+            Draw.roundOutline(g, x - 1, y - 1, c.w + 2, CARD_H + 2, r + 1, VibeScreen.alpha(l > 0.5F ? Theme.accent(0.30F) : 0x18FFFFFF, Math.max(l, c.hover)));
          }
-         Draw.roundOutline(g, x, y, c.w, CARD_H, r, mix(mix(0x1AFFFFFF, 0x40FFFFFF, c.hover), Theme.accent(0.70F), l));
+         Draw.roundOutline(g, x, y, c.w, CARD_H, r, mix(mix(0x30FFFFFF, 0x60FFFFFF, c.hover), Theme.accent(0.85F), l));
+         if (l > 0.02F) {
+            g.fill(x + 1, y + r, x + 3, y + CARD_H - r, Theme.accent(l));
+         }
          // Category dot.
          Draw.roundFill(g, x + 9, y + 9, 5, 5, 2, VibeScreen.alpha(c.feature.category.color, 0.55F + 0.45F * l));
          // On/off switch.
@@ -364,7 +370,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          if (Theme.get().descriptions) {
             int descCol = mix(LABEL, VibeScreen.TEXT_DIM, Math.max(l, c.hover));
-            List<String> desc = wrap(Draw.title(c.feature.description), c.w - 16, 2);
+            if (c.desc == null) {
+               c.desc = wrap(Draw.title(c.feature.description), c.w - 16, 2);
+            }
+            List<String> desc = c.desc;
             for (int i = 0; i < desc.size(); i++) {
                g.text(f, desc.get(i), x + 9, y + 22 + i * 10, descCol, false);
             }
@@ -510,6 +519,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
       final boolean hasSettings;
       float hover;
       float lit;
+      /** Wrapped description, worked out once instead of every frame. */
+      List<String> desc;
 
       Card(Feature feature, int x, int y, int w) {
          this.feature = feature;

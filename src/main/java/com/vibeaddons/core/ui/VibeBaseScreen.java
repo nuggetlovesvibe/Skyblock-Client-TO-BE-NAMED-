@@ -20,7 +20,8 @@ public abstract class VibeBaseScreen extends Screen {
       if (!(this.opener instanceof VibeBaseScreen)) {
          AnimatedBackground.reroll();
       }
-      if (!this.bgAcquired) {
+      // The galaxy renders on a CPU thread; only run it when the Galaxy background is chosen.
+      if (!this.bgAcquired && Theme.get().background == Theme.GALAXY) {
          this.bgAcquired = true;
          AnimatedBackground.acquire();
       }

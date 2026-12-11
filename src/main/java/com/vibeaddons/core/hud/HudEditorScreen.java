@@ -62,8 +62,10 @@ public class HudEditorScreen extends Screen {
       for (Movable m : HudLayout.all()) {
          int[] b = this.box(m);
          boolean h = m == hover;
-         Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, 3, h ? com.vibeaddons.core.ui.VibeScreen.HOVER : 0x30FFFFFF);
-         Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, 3, h ? com.vibeaddons.core.ui.Theme.accent() : 0x80FFFFFF);
+         // Bubble: dark translucent box, soft light outline, faint glow (accent when hovered).
+         Draw.roundFill(g, b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8, 5, 0x90101014);
+         Draw.roundOutline(g, b[0] - 5, b[1] - 5, b[2] + 10, b[3] + 10, 6, h ? com.vibeaddons.core.ui.Theme.accent(0.25F) : 0x14FFFFFF);
+         Draw.roundOutline(g, b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8, 5, h ? com.vibeaddons.core.ui.Theme.accent() : 0x60FFFFFF);
          g.pose().pushMatrix();
          g.pose().translate(b[0], b[1]);
          g.pose().scale(m.scale(), m.scale());

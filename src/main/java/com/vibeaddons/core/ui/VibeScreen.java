@@ -252,6 +252,10 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+      if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
+         cp.typeHex(e.codepoint());
+         return true;
+      }
       if (this.typing != null) {
          this.typing.type(e.codepoint());
          return true;
@@ -261,6 +265,15 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
+         int k = e.key();
+         if (k == 259) {
+            cp.backspaceHex();
+         } else if (k == 256 || k == 257 || k == 335) {
+            cp.hexFocused = false;
+         }
+         return true;
+      }
       if (this.typing != null) {
          int k = e.key();
          if (k == 259) {
@@ -292,6 +305,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
          k.bind(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.button()));
          return true;
       }
+      if (this.openDropdown instanceof ColorPicker cp && cp.clickInside(mx, my)) {
+         return true;
+      }
       if (this.openDropdown != null) {
          Dropdown d = this.openDropdown;
          boolean handled = d.clickList(mx, my) || d.contains(mx, my);
@@ -321,12 +337,19 @@ public abstract class VibeScreen extends VibeBaseScreen {
          this.dragging.drag(e.x());
          return true;
       }
+      if (this.openDropdown instanceof ColorPicker cp && cp.dragPart != 0) {
+         cp.dragTo(e.x(), e.y(), false);
+         return true;
+      }
       return super.mouseDragged(e, dx, dy);
    }
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
       this.dragging = null;
+      if (this.openDropdown instanceof ColorPicker cp) {
+         cp.dragPart = 0;
+      }
       return super.mouseReleased(e);
    }
 
@@ -756,13 +779,23 @@ public abstract class VibeScreen extends VibeBaseScreen {
    }
 
    /**
-    * Colour choice from the shared {@link Palette}: a swatch and name on the row, a grid of swatches when open.
-    * get/set use Palette indices. Pass chroma=false for things that can't animate.
+    * Colour choice: preset swatches from the shared {@link Palette}, plus a colour wheel with a brightness bar
+    * and a hex code box for any custom colour. get/set use Palette values (see {@link Palette#custom(int)}).
+    * Pass chroma=false for things that can't animate.
     */
    public class ColorPicker extends Dropdown {
       static final int COLS = 8;
       static final int CELL_H = 14;
+      static final int WHEEL = 56;
+      static final int WHEEL_AREA = WHEEL + 10;
       final boolean chroma;
+      float hue;
+      float sat;
+      float val = 1.0F;
+      /** 0 = none, 1 = wheel, 2 = brightness bar. */
+      int dragPart;
+      boolean hexFocused;
+      String hex = "";
 
       public ColorPicker(String label, IntSupplier get, IntConsumer set) {
          this(label, true, get, set);
@@ -771,6 +804,36 @@ public abstract class VibeScreen extends VibeBaseScreen {
       public ColorPicker(String label, boolean chroma, IntSupplier get, IntConsumer set) {
          super(label, chroma ? Palette.NAMES : java.util.Arrays.copyOf(Palette.NAMES, Palette.CHROMA), get, set);
          this.chroma = chroma;
+      }
+
+      @Override
+      protected String current() {
+         return Palette.name(this.get.getAsInt());
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         boolean opening = VibeScreen.this.openDropdown != this;
+         super.click(mx, my);
+         if (opening) {
+            this.syncFromValue();
+         }
+      }
+
+      void syncFromValue() {
+         int rgb = Palette.rgb(this.get.getAsInt());
+         float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, null);
+         this.hue = hsb[0];
+         this.sat = hsb[1];
+         this.val = hsb[2];
+         this.hex = Palette.hex(rgb).substring(1);
+         this.hexFocused = false;
+      }
+
+      void applyHsv() {
+         int rgb = java.awt.Color.HSBtoRGB(this.hue, this.sat, this.val) & 0xFFFFFF;
+         this.set.accept(Palette.custom(rgb));
+         this.hex = Palette.hex(rgb).substring(1);
       }
 
       @Override
@@ -791,9 +854,41 @@ public abstract class VibeScreen extends VibeBaseScreen {
          return (this.options.length + COLS - 1) / COLS;
       }
 
+      int gridH() {
+         return this.gridRows() * CELL_H + 4;
+      }
+
       @Override
       int listH() {
-         return this.gridRows() * CELL_H + 8 + 12;
+         return this.gridH() + 4 + WHEEL_AREA + 4;
+      }
+
+      /** Opens upward when there isn't room below. */
+      @Override
+      int listY() {
+         int below = this.y + this.h + 2;
+         return below + this.listH() > VibeScreen.this.height - 4 ? Math.max(4, this.y - this.listH() - 2) : below;
+      }
+
+      int wheelX() {
+         return this.x + 8;
+      }
+
+      int wheelY() {
+         return this.listY() + this.gridH() + 8;
+      }
+
+      int barX() {
+         return this.wheelX() + WHEEL + 8;
+      }
+
+      int hexX() {
+         return this.barX() + 16;
+      }
+
+      boolean overHex(double mx, double my) {
+         int hy = this.wheelY() + 22;
+         return mx >= this.hexX() && mx < this.x + this.w - 6 && my >= hy && my < hy + 14;
       }
 
       @Override
@@ -808,11 +903,85 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       @Override
+      boolean clickList(double mx, double my) {
+         int i = this.hoveredItem(mx, my);
+         if (i >= 0) {
+            this.set.accept(i);
+            return true;
+         }
+         return false;
+      }
+
+      /** Clicks in the wheel, bar or hex box keep the picker open. */
+      boolean clickInside(double mx, double my) {
+         int ly = this.listY();
+         if (mx < this.x || mx >= this.x + this.w || my < ly + this.gridH() || my >= ly + this.listH()) {
+            return false;
+         }
+         this.hexFocused = this.overHex(mx, my);
+         if (!this.hexFocused) {
+            this.dragTo(mx, my, true);
+         }
+         return true;
+      }
+
+      void dragTo(double mx, double my, boolean start) {
+         double cx = this.wheelX() + WHEEL / 2.0;
+         double cy = this.wheelY() + WHEEL / 2.0;
+         if (start) {
+            boolean inWheel = Math.hypot(mx - cx, my - cy) <= WHEEL / 2.0 + 2;
+            boolean inBar = mx >= this.barX() - 2 && mx < this.barX() + 10 && my >= this.wheelY() - 2 && my < this.wheelY() + WHEEL + 2;
+            this.dragPart = inWheel ? 1 : (inBar ? 2 : 0);
+         }
+         if (this.dragPart == 1) {
+            double dx = mx - cx;
+            double dy = my - cy;
+            this.hue = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
+            this.sat = (float)Math.min(1.0, Math.hypot(dx, dy) / (WHEEL / 2.0));
+            if (this.val < 0.05F) {
+               this.val = 1.0F;
+            }
+            this.applyHsv();
+         } else if (this.dragPart == 2) {
+            this.val = (float)Math.max(0.0, Math.min(1.0, 1.0 - (my - this.wheelY()) / WHEEL));
+            this.applyHsv();
+         }
+      }
+
+      void typeHex(int cp) {
+         char c = Character.toUpperCase((char)cp);
+         if (c == '#') {
+            return;
+         }
+         if (this.hex.length() < 6 && (c >= '0' && c <= '9' || c >= 'A' && c <= 'F')) {
+            this.hex = this.hex + c;
+            this.applyHex();
+         }
+      }
+
+      void backspaceHex() {
+         if (!this.hex.isEmpty()) {
+            this.hex = this.hex.substring(0, this.hex.length() - 1);
+         }
+      }
+
+      void applyHex() {
+         if (this.hex.length() == 6) {
+            int rgb = Integer.parseInt(this.hex, 16);
+            this.set.accept(Palette.custom(rgb));
+            float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, null);
+            this.hue = hsb[0];
+            this.sat = hsb[1];
+            this.val = hsb[2];
+         }
+      }
+
+      @Override
       void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
          float e = ease(anim);
          int vis = Math.max(1, Math.round(this.listH() * e));
          int ly = this.listY();
-         Draw.roundFill(g, this.x, ly, this.w, vis, 6, alpha(0xF60E0E14, e));
+         Draw.roundFill(g, this.x, ly, this.w, vis, 6, alpha(0xF80E0E14, e));
          Draw.roundOutline(g, this.x, ly, this.w, vis, 6, alpha(0x30FFFFFF, e));
          g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
          int hov = interactive ? this.hoveredItem(mx, my) : -1;
@@ -829,9 +998,53 @@ public abstract class VibeScreen extends VibeBaseScreen {
             }
             Draw.roundFill(g, sx, sy, sw, sw, sw / 2, alpha(Palette.argb(i, i * 0.04F), e));
          }
-         int shown = hov >= 0 ? hov : sel;
-         String name = Draw.title(Palette.name(shown));
-         g.text(VibeScreen.this.font, name, this.x + (this.w - VibeScreen.this.font.width(name)) / 2, ly + 6 + this.gridRows() * CELL_H, alpha(TEXT, e), false);
+         g.fill(this.x + 6, ly + this.gridH() + 3, this.x + this.w - 6, ly + this.gridH() + 4, alpha(0x18FFFFFF, e));
+         // Colour wheel (hue around, saturation outward) at the current brightness.
+         int wx = this.wheelX();
+         int wy = this.wheelY();
+         float rad = WHEEL / 2.0F;
+         for (int py = 0; py < WHEEL; py++) {
+            float dy = py + 0.5F - rad;
+            int px = 0;
+            while (px < WHEEL) {
+               float dx = px + 0.5F - rad;
+               float d = (float)Math.sqrt(dx * dx + dy * dy);
+               if (d > rad) {
+                  px++;
+                  continue;
+               }
+               float h = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
+               int col = 0xFF000000 | java.awt.Color.HSBtoRGB(h, d / rad, this.val) & 0xFFFFFF;
+               g.fill(wx + px, wy + py, wx + px + 1, wy + py + 1, alpha(col, e));
+               px++;
+            }
+         }
+         double ang = this.hue * 2 * Math.PI;
+         int kx = wx + (int)Math.round(rad + Math.cos(ang) * this.sat * rad);
+         int ky = wy + (int)Math.round(rad + Math.sin(ang) * this.sat * rad);
+         Draw.roundOutline(g, kx - 3, ky - 3, 6, 6, 3, alpha(0xFFFFFFFF, e));
+         // Brightness bar.
+         int bx = this.barX();
+         int top = 0xFF000000 | java.awt.Color.HSBtoRGB(this.hue, this.sat, 1.0F) & 0xFFFFFF;
+         Draw.roundGradient(g, bx, wy, 8, WHEEL, 4, alpha(top, e), alpha(0xFF000000, e));
+         int vy = wy + Math.round((1.0F - this.val) * (WHEEL - 3));
+         Draw.roundFill(g, bx - 1, vy, 10, 3, 1, alpha(0xFFFFFFFF, e));
+         // Preview, hex box and name.
+         int hx = this.hexX();
+         int hw = this.x + this.w - 6 - hx;
+         Draw.roundFill(g, hx, wy, hw, 16, 4, alpha(Palette.argb(sel), e));
+         int hy = wy + 22;
+         boolean hh = interactive && this.overHex(mx, my);
+         Draw.roundFill(g, hx, hy, hw, 14, 4, alpha(this.hexFocused ? 0x30FFFFFF : (hh ? 0x22FFFFFF : 0x14FFFFFF), e));
+         if (this.hexFocused) {
+            Draw.roundOutline(g, hx, hy, hw, 14, 4, alpha(Theme.accent(), e));
+         }
+         String shown = "#" + this.hex + (this.hexFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
+         g.text(VibeScreen.this.font, shown, hx + 5, hy + 3, alpha(this.hex.length() == 6 || this.hexFocused ? TEXT : TEXT_DIM, e), false);
+         int shownIdx = hov >= 0 ? hov : sel;
+         String name = Draw.title(Palette.name(shownIdx));
+         g.text(VibeScreen.this.font, name, hx, hy + 20, alpha(TEXT_DIM, e), false);
+         g.text(VibeScreen.this.font, "Type a hex code", hx, hy + 32, alpha(0xFF6E6680, e), false);
          g.disableScissor();
       }
    }
