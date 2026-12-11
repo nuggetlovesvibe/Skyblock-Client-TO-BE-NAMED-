@@ -35,7 +35,7 @@ public final class MusicDisplay extends Feature {
    private static final NowPlaying.Track SAMPLE = new NowPlaying.Track("", "Song Name", "Artist", "Album", false, 200000L, 80000L, 0L);
 
    private MusicDisplay() {
-      super("musicdisplay", "Music Display", "Shows the song playing on your PC (Spotify, YouTube, etc.) with cover art, time and lyrics", Category.MISC, false);
+      super("musicdisplay", "Music Display", "Shows the song playing on your PC (Spotify, Apple Music, YouTube, etc.) with cover art, time and lyrics", Category.MISC, false);
    }
 
    @Override
@@ -189,11 +189,11 @@ public final class MusicDisplay extends Feature {
       g.text(f, fit(title, tw), x, y, t.playing() ? 0xFFFFFFFF : 0xFFBBBBBB, true);
       y += 10;
       if (c.showArtist) {
-         g.text(f, fit(t.artist().isEmpty() ? "Unknown artist" : t.artist(), tw), x, y, 0xFFAAAAAA, true);
+         scrolling(g, c, t.artist().isEmpty() ? "Unknown artist" : t.artist(), x, y, tw, 0xFFAAAAAA);
          y += 10;
       }
       if (c.showAlbum) {
-         g.text(f, fit(t.album(), tw), x, y, 0xFF777777, true);
+         scrolling(g, c, t.album(), x, y, tw, 0xFF777777);
          y += 10;
       }
       long pos = t.position();
@@ -216,6 +216,28 @@ public final class MusicDisplay extends Feature {
       }
    }
 
+   private static final float SCROLL_SPEED = 25.0F; // px per second
+   private static final long SCROLL_PAUSE = 1500L;   // ms to rest at the start of each loop
+   private static final int SCROLL_GAP = 30;
+
+   /** Draws text that fits as-is; longer text slides right-to-left in a seamless loop (or gets "..." if scrolling is off). */
+   private static void scrolling(GuiGraphicsExtractor g, MusicDisplayConfig c, String s, int x, int y, int w, int color) {
+      Font f = font();
+      int sw = f.width(s);
+      if (sw <= w || !c.scrollText) {
+         g.text(f, fit(s, w), x, y, color, true);
+         return;
+      }
+      int loop = sw + SCROLL_GAP;
+      long cycle = SCROLL_PAUSE + (long)(loop * 1000.0F / SCROLL_SPEED);
+      long tInCycle = System.currentTimeMillis() % cycle;
+      int off = tInCycle < SCROLL_PAUSE ? 0 : (int)((tInCycle - SCROLL_PAUSE) * SCROLL_SPEED / 1000.0F);
+      g.enableScissor(x, y - 1, x + w, y + 9);
+      g.text(f, s, x - off, y, color, true);
+      g.text(f, s, x - off + loop, y, color, true);
+      g.disableScissor();
+   }
+
    // ------------------------------------------------------------------ lyrics HUD
 
    private static void lyricsBox(GuiGraphicsExtractor g, MusicDisplayConfig c) {
@@ -223,9 +245,28 @@ public final class MusicDisplay extends Feature {
    }
 
    private static void lyricLine(GuiGraphicsExtractor g, MusicDisplayConfig c, int row, String text, int color) {
+      lyricLine(g, c, row, text, color, color, 1.0F);
+   }
+
+   /** Draws a line; the first {@code done} fraction (by width) in {@code sung}, the rest in {@code rest}. */
+   private static void lyricLine(GuiGraphicsExtractor g, MusicDisplayConfig c, int row, String text, int sung, int rest, float done) {
+      Font f = font();
       String s = fit(text.isEmpty() ? "♪" : text, LYRICS_WIDTH - PAD * 2);
-      int x = c.lyricsCentered ? (LYRICS_WIDTH - font().width(s)) / 2 : PAD;
-      g.text(font(), s, x, PAD + row * LINE, color, true);
+      int sw = f.width(s);
+      int x = c.lyricsCentered ? (LYRICS_WIDTH - sw) / 2 : PAD;
+      int y = PAD + row * LINE;
+      if (done >= 1.0F) {
+         g.text(f, s, x, y, sung, true);
+         return;
+      }
+      int split = x + Math.round(sw * Math.max(0.0F, done));
+      g.text(f, s, x, y, rest, true);
+      if (split > x) {
+         // Paint the sung part over it, clipped so the colour sweeps smoothly across letters.
+         g.enableScissor(x - 1, y - 1, split, y + 9);
+         g.text(f, s, x, y, sung, true);
+         g.disableScissor();
+      }
    }
 
    private static void message(GuiGraphicsExtractor g, MusicDisplayConfig c, String text) {
@@ -254,12 +295,32 @@ public final class MusicDisplay extends Feature {
                idx = t.duration() > 0L ? (int)(ls.size() * (t.position() / (double)t.duration())) : 0;
                idx = Math.max(0, Math.min(ls.size() - 1, idx));
             }
-            drawLines(g, c, ls, idx);
+            float done = 1.0F;
+            if (c.karaoke && Lyrics.state() == Lyrics.State.SYNCED && idx >= 0) {
+               done = karaoke(ls, idx, t.position() + Math.round(c.lyricsOffset * 1000.0F));
+            }
+            drawLines(g, c, ls, idx, done);
          }
       }
    }
 
+   /**
+    * How far through line {@code idx} the singer is (0..1). LRC only times whole lines, so the line is filled
+    * evenly until the next one starts, capped by a rough singing speed so long instrumental gaps don't drag it out.
+    */
+   static float karaoke(List<Lyrics.Line> ls, int idx, long pos) {
+      Lyrics.Line l = ls.get(idx);
+      long start = l.time();
+      long next = idx + 1 < ls.size() ? ls.get(idx + 1).time() : start + 4000L;
+      long len = Math.min(next - start, Math.max(800L, l.text().length() * 110L));
+      return len <= 0L ? 1.0F : Math.max(0.0F, Math.min(1.0F, (pos - start) / (float)len));
+   }
+
    private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx) {
+      drawLines(g, c, ls, idx, 1.0F);
+   }
+
+   private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx, float done) {
       int n = c.lyricsAround;
       for (int r = -n; r <= n; r++) {
          int i = idx + r;
@@ -268,6 +329,10 @@ public final class MusicDisplay extends Feature {
          }
          int color;
          if (r == 0) {
+            if (done < 1.0F) {
+               lyricLine(g, c, r + n, ls.get(i).text(), Colors.argb(c.lyricsColor), 0xFFFFFFFF, done);
+               continue;
+            }
             color = Colors.argb(c.lyricsColor);
          } else {
             int a = Math.max(0x50, 0xC0 - (Math.abs(r) - 1) * 0x40);
@@ -292,6 +357,6 @@ public final class MusicDisplay extends Feature {
          return;
       }
       lyricsBox(g, c);
-      drawLines(g, c, SAMPLE_LYRICS, 1);
+      drawLines(g, c, SAMPLE_LYRICS, 1, c.karaoke ? 0.55F : 1.0F);
    }
 }

@@ -26,6 +26,7 @@ public class MusicDisplayScreen extends VibeScreen {
       this.rows.add(new Toggle("Show album cover", () -> c.showCover, v -> c.showCover = v));
       this.rows.add(new Toggle("Show artist", () -> c.showArtist, v -> c.showArtist = v));
       this.rows.add(new Toggle("Show album", () -> c.showAlbum, v -> c.showAlbum = v));
+      this.rows.add(new Toggle("Scroll long artist / album", () -> c.scrollText, v -> c.scrollText = v));
       this.rows.add(new Toggle("Show progress bar", () -> c.showBar, v -> c.showBar = v));
       this.rows.add(new Toggle("Show time played / left", () -> c.showTimes, v -> c.showTimes = v));
       this.rows.add(new Toggle("Hide when paused", () -> c.hideWhenPaused, v -> c.hideWhenPaused = v));
@@ -34,6 +35,7 @@ public class MusicDisplayScreen extends VibeScreen {
       this.rows.add(new Slider("Bar color", 0.0, 15.0, 1.0, () -> c.barColor, v -> c.barColor = (int)Math.round(v), MusicDisplayScreen::color));
       this.rows.add(new Header("Lyrics"));
       this.rows.add(new Toggle("Show lyrics", () -> c.showLyrics, v -> c.showLyrics = v));
+      this.rows.add(new Toggle("Karaoke style", () -> c.karaoke, v -> c.karaoke = v));
       this.rows.add(new Slider("Lines around current", 0.0, 3.0, 1.0, () -> c.lyricsAround, v -> c.lyricsAround = (int)Math.round(v), v -> Long.toString(Math.round(v))));
       this.rows.add(new Slider("Lyrics timing", -3.0, 3.0, 0.1, () -> c.lyricsOffset, v -> c.lyricsOffset = (float)(Math.round(v * 10.0) / 10.0),
          v -> (v > 0.0 ? "+" : "") + String.format("%.1fs", v)));
