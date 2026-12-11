@@ -67,10 +67,11 @@ public final class NameFormat {
             }
             ChatFormatting f = ChatFormatting.getByCode(k);
             if (f != null) {
-               if (f.isColor()) {
+               TextColor legacy = TextColor.fromLegacyFormat(f);
+               if (legacy != null) {
                   finishGradient(out, grad, gradStart);
                   grad = null;
-                  color = TextColor.fromLegacyFormat(f);
+                  color = legacy;
                   b = i = u = st = ob = false;
                } else if (f == ChatFormatting.RESET) {
                   finishGradient(out, grad, gradStart);
