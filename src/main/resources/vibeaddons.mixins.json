@@ -18,6 +18,7 @@
 		"renderoptimiser.ScreenContainerDimMixin",
 		"renderoptimiser.ScreenEffectRendererMixin",
 		"core.PacketProcessorMixin",
+		"fonts.StyleFontMixin",
 		"itemanimations.AvatarRendererMixin",
 		"itemanimations.FishingHookRendererMixin",
 		"itemanimations.ItemInHandLayerMixin",

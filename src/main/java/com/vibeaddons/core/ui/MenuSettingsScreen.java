@@ -18,6 +18,7 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
       this.rows.add(new Dropdown("Layout", Theme.LAYOUTS, () -> c.layout, v -> c.layout = v));
       this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
+      this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
       this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
       this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));

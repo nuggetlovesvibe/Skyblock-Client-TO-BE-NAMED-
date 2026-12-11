@@ -99,8 +99,28 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.init();
    }
 
+   /** Set when shown inside another screen (Tabs layout): drawn at embedX/embedY, no dim, no backdrop, no card. */
+   boolean embedded;
+   int embedX;
+   int embedY;
+   int embedH;
+
+   /** Lays this screen out inside a parent screen's area. */
+   void embed(Screen host, int x, int y, int h) {
+      this.embedded = true;
+      this.embedX = x;
+      this.embedY = y;
+      this.embedH = h;
+      this.width = host.width;
+      this.height = host.height;
+      this.init();
+   }
+
    /** Behind the panels: a light tint so the game stays visible around the window. */
    protected void drawScreenBackground(GuiGraphicsExtractor g) {
+      if (this.embedded) {
+         return;
+      }
       Theme.dim(g, this.width, this.height);
    }
 
@@ -117,13 +137,18 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.buildRows();
       this.buttons = new Buttons();
       this.contentH = this.rows.size() * (ROW_H + GAP);
-      int maxList = Math.max(ROW_H + GAP, this.height - 20 - HEADER - (ROW_H + GAP + 5) - PAD - 2);
+      int avail = this.embedded ? this.embedH : this.height - 20;
+      int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
       this.listH = Math.min(this.contentH, maxList);
       this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
-      int card = this.cardWidth();
+      int card = this.embedded ? 0 : this.cardWidth();
       int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
       this.px = (this.width - total) / 2;
       this.py = (this.height - this.panelH) / 2;
+      if (this.embedded) {
+         this.px = this.embedX;
+         this.py = this.embedY;
+      }
       this.cardX = this.px + PANEL_W + CARD_GAP;
       this.listTop = this.py + HEADER;
       this.buttons.x = this.px + PAD;
@@ -199,7 +224,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
       }
 
-      this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
+      if (!this.embedded) {
+         this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
+      }
       Fonts.text(g, this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
       g.fill(this.px + PAD, this.py + HEADER - 5, this.px + PANEL_W - PAD, this.py + HEADER - 4, 0x14FFFFFF);
       String hint = this.headerHint();
@@ -227,7 +254,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.buttons.tickHover(false);
       this.buttons.draw(g);
 
-      int card = this.cardWidth();
+      int card = this.embedded ? 0 : this.cardWidth();
       if (card > 0) {
          this.panelBackdrop(g, this.cardX, this.py, card, this.panelH);
          this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);
@@ -360,6 +387,15 @@ public abstract class VibeScreen extends VibeBaseScreen {
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public void added() {
+      // Opened as a real screen (e.g. back from a Link): lay out normally again.
+      if (this.embedded) {
+         this.embedded = false;
+      }
+      super.added();
    }
 
    @Override

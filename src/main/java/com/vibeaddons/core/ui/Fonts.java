@@ -72,4 +72,14 @@ public final class Fonts {
       }
       return WIDTHS.computeIfAbsent(active() + "|" + s, k -> f.width(of(s)));
    }
+
+   /** The font to use for all game text, or null when "Use font everywhere" is off or the font is Minecraft's. */
+   public static FontDescription everywhereFont() {
+      Theme.Config c = Theme.get();
+      return c.fontEverywhere ? desc() : null;
+   }
+
+   public static boolean isDefault(FontDescription d) {
+      return d instanceof FontDescription.Resource r && "minecraft".equals(r.id().getNamespace()) && "default".equals(r.id().getPath());
+   }
 }

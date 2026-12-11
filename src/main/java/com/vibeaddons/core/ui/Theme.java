@@ -44,6 +44,8 @@ public final class Theme {
       public int layout = GRID;
       /** Fonts index; 0 = match the style. */
       public int font = Fonts.MATCH;
+      /** Use the menu font for all game text (chat, HUD, everything). */
+      public boolean fontEverywhere = false;
       public int background = GLASS;
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;

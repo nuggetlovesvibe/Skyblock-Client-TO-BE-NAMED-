@@ -45,9 +45,8 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private long tipSince;
    private Feature tipLinesFor;
    private List<String> tipLines = List.of();
-   /** Cached per focused module (was a new settings screen every frame). */
-   private Feature settingsFor;
-   private boolean focusedHasSettings;
+   /** The focused module's settings, drawn in the right panel. */
+   private VibeScreen embed;
    private Feature descFor;
    private List<String> descLines = List.of();
    private float dt;
@@ -66,6 +65,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
       this.listTop = this.wy + TOP_H + SUB_H + 4;
       this.listH = this.wh - TOP_H - SUB_H - 4 - 30;
       this.refresh();
+      this.focus(focused);
    }
 
    private void refresh() {
@@ -100,11 +100,26 @@ public class VibeTabsScreen extends VibeBaseScreen {
    }
 
    private int[] toggleBox() {
-      return new int[]{this.wx + LIST_W + 16, this.wy + TOP_H + SUB_H + 70, 120, 16};
+      return new int[]{this.wx + this.ww - 34, this.wy + TOP_H + SUB_H + 14, 16, 9};
    }
 
-   private int[] openBox() {
-      return new int[]{this.wx + LIST_W + 16, this.wy + TOP_H + SUB_H + 92, 120, 16};
+   private boolean inDetails(double mx, double my) {
+      return mx >= this.wx + LIST_W + 6 && my >= this.wy + TOP_H + SUB_H;
+   }
+
+   /** Shows a module's settings inside the right panel (or just its description when it has none). */
+   private void focus(Feature fe) {
+      if (this.embed != null) {
+         this.embed.save();
+      }
+      focused = fe;
+      this.embed = null;
+      Screen s = fe == null ? null : fe.createSettingsScreen(this);
+      if (s instanceof VibeScreen vs) {
+         int top = this.wy + TOP_H + SUB_H + 30;
+         vs.embed(this, this.wx + LIST_W + 12, top, this.wy + this.wh - 6 - top);
+         this.embed = vs;
+      }
    }
 
    @Override
@@ -232,40 +247,31 @@ public class VibeTabsScreen extends VibeBaseScreen {
       int dy = this.wy + TOP_H + SUB_H + 14;
       int dw = this.ww - LIST_W - 32;
       this.drawTip(g, mx, my);
-      if (focused != this.settingsFor) {
-         this.settingsFor = focused;
-         this.focusedHasSettings = focused != null && focused.createSettingsScreen(null) != null;
-      }
       if (focused == null) {
-         String hint = "Right-click a module to view its settings";
+         String hint = "Click a module to view its settings";
          Fonts.text(g, f, hint, dx + (dw - Fonts.width(f, hint)) / 2, this.wy + this.wh / 2 + 10, LABEL, false);
          return;
       }
       Fonts.text(g, f, Draw.title(focused.name), dx, dy, 0xFFFFFFFF, true);
       Fonts.text(g, f, focused.category.displayName, dx, dy + 12, VibeScreen.alpha(focused.category.color, 0.8F), false);
+      // On/off switch next to the name.
+      int[] tb = this.toggleBox();
+      boolean on = focused.isEnabled();
+      Draw.roundFill(g, tb[0], tb[1], tb[2], tb[3], 4, on ? Theme.accent() : 0x33FFFFFF);
+      Draw.roundFill(g, on ? tb[0] + tb[2] - 8 : tb[0] + 1, tb[1] + 1, 7, 7, 3, 0xFFFFFFFF);
+      if (this.embed != null) {
+         this.embed.extractBackground(g, mx, my, partialTick);
+         this.embed.extractRenderState(g, mx, my, partialTick);
+         return;
+      }
       int ly = dy + 28;
       if (this.descFor != focused) {
          this.descFor = focused;
-         this.descLines = this.wrap(Draw.title(focused.description), dw, 2);
+         this.descLines = this.wrap(Draw.title(focused.description), dw, 3);
       }
       for (String line : this.descLines) {
          Fonts.text(g, f, line, dx, ly, VibeScreen.TEXT_DIM, false);
          ly += 10;
-      }
-      int[] tb = this.toggleBox();
-      boolean on = focused.isEnabled();
-      boolean ht = this.in(tb, mx, my);
-      Draw.roundFill(g, tb[0], tb[1], tb[2], tb[3], r + 2, ht ? 0x22FFFFFF : 0x14FFFFFF);
-      Fonts.text(g, f, "Enabled", tb[0] + 7, tb[1] + 4, VibeScreen.TEXT, false);
-      int sx = tb[0] + tb[2] - 24;
-      Draw.roundFill(g, sx, tb[1] + 4, 16, 9, 4, on ? Theme.accent() : 0x33FFFFFF);
-      Draw.roundFill(g, on ? sx + 8 : sx + 1, tb[1] + 5, 7, 7, 3, 0xFFFFFFFF);
-      if (this.focusedHasSettings) {
-         int[] ob = this.openBox();
-         boolean ho = this.in(ob, mx, my);
-         Draw.roundFill(g, ob[0], ob[1], ob[2], ob[3], r + 2, ho ? Theme.accent(0.45F) : Theme.accent(0.25F));
-         String t = "Open settings  ›";
-         Fonts.text(g, f, t, ob[0] + (ob[2] - Fonts.width(f, t)) / 2, ob[1] + 4, 0xFFFFFFFF, false);
       }
    }
 
@@ -343,36 +349,55 @@ public class VibeTabsScreen extends VibeBaseScreen {
          this.minecraft.gui.setScreen(new com.vibeaddons.core.hud.HudEditorScreen(this));
          return true;
       }
-      int row = this.rowAt(mx, my);
-      if (row >= 0) {
-         Feature fe = this.shown.get(row);
-         if (e.button() == 1) {
-            focused = fe;
-         } else if (e.button() == 0) {
-            fe.setEnabled(!fe.isEnabled());
-            if (filter != 0) {
-               this.refresh();
-            }
+      if (focused != null && this.in(this.toggleBox(), mx, my)) {
+         focused.setEnabled(!focused.isEnabled());
+         if (filter != 0) {
+            this.refresh();
          }
          return true;
       }
-      if (focused != null) {
-         if (this.in(this.toggleBox(), mx, my)) {
-            focused.setEnabled(!focused.isEnabled());
-            this.refresh();
-            return true;
-         }
-         Screen s = focused.createSettingsScreen(this);
-         if (s != null && this.in(this.openBox(), mx, my)) {
-            this.minecraft.gui.setScreen(s);
-            return true;
-         }
+      if (this.embed != null && this.inDetails(mx, my)) {
+         return this.embed.mouseClicked(e, doubleClick);
+      }
+      int row = this.rowAt(mx, my);
+      if (row >= 0) {
+         this.focus(this.shown.get(row));
+         return true;
       }
       return false;
    }
 
    @Override
+   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      return this.embed != null ? this.embed.mouseDragged(e, dx, dy) : super.mouseDragged(e, dx, dy);
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent e) {
+      if (this.embed != null) {
+         this.embed.mouseReleased(e);
+      }
+      return super.mouseReleased(e);
+   }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.embed != null && e.key() != 256 && this.embed.keyPressed(e)) {
+         return true;
+      }
+      return super.keyPressed(e);
+   }
+
+   @Override
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+      return this.embed != null && this.embed.charTyped(e) || super.charTyped(e);
+   }
+
+   @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+      if (this.embed != null && this.inDetails(mx, my)) {
+         return this.embed.mouseScrolled(mx, my, sx, sy);
+      }
       if (mx < this.wx + LIST_W) {
          this.scroll = Math.max(0.0, Math.min(Math.max(0, this.shown.size() * ROW_H - this.listH), this.scroll - sy * ROW_H * 2));
          return true;
@@ -382,6 +407,9 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public void onClose() {
+      if (this.embed != null) {
+         this.embed.save();
+      }
       this.minecraft.gui.setScreen(this.parent);
    }
 }
