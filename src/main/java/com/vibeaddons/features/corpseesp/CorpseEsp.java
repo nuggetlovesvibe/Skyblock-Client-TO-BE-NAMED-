@@ -172,7 +172,8 @@ public final class CorpseEsp extends Feature {
          return null;
       }
       CustomData data = head.get(DataComponents.CUSTOM_DATA);
-      return data == null ? null : CORPSES.get(data.copyTag().getStringOr("id", ""));
+      // Read-only lookup: no need to copy the tag.
+      return data == null ? null : CORPSES.get(data.tag.getStringOr("id", ""));
    }
 
    private static void reset(Entity e) {

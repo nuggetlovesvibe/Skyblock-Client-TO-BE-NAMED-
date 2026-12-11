@@ -11,8 +11,24 @@ public final class Draw {
       "a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "with", "from", "as", "per", "via", "vs"
    );
 
+   /** Results of {@link #title}, which menus ask for every frame with the same handful of strings. */
+   private static final java.util.Map<String, String> TITLES = new java.util.concurrent.ConcurrentHashMap<>();
+
    /** Title Case: capitalises every major word, keeps small words like "a", "an", "the", "to" lowercase. Keeps § codes. */
    public static String title(String text) {
+      String hit = TITLES.get(text);
+      if (hit != null) {
+         return hit;
+      }
+      String out = titleUncached(text);
+      if (TITLES.size() > 2048) {
+         TITLES.clear();
+      }
+      TITLES.put(text, out);
+      return out;
+   }
+
+   private static String titleUncached(String text) {
       StringBuilder b = new StringBuilder(text.length());
       boolean start = true;
       boolean first = true;
@@ -66,11 +82,11 @@ public final class Draw {
    }
 
    /** Fills [a, b) on physical row yy, with partial-alpha end pixels for smooth edges. */
-   private static void span(GuiGraphicsExtractor g, float a, float b, int yy, int color) {
+   private static void span(QuadBatch g, float a, float b, int yy, int color) {
       span(g, a, b, yy, 1, color);
    }
 
-   private static void span(GuiGraphicsExtractor g, float a, float b, int yy, int hh, int color) {
+   private static void span(QuadBatch g, float a, float b, int yy, int hh, int color) {
       if (b - a <= 0.01F) {
          return;
       }
@@ -112,12 +128,14 @@ public final class Draw {
       r = Math.min(r, Math.min(w, h) / 2);
       if (!smooth() || r <= 0) {
          if (top == bottom) {
+            QuadBatch b = QuadBatch.begin(g);
             for (int i = 0; i < r; i++) {
                int in = inset(r, i);
-               g.fill(x + in, y + i, x + w - in, y + i + 1, top);
-               g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
+               b.fill(x + in, y + i, x + w - in, y + i + 1, top);
+               b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
             }
-            g.fill(x, y + r, x + w, y + h - r, top);
+            b.fill(x, y + r, x + w, y + h - r, top);
+            b.submit(g);
          } else {
             g.fillGradient(x, y, x + w, y + h, top, bottom);
          }
@@ -132,6 +150,7 @@ public final class Draw {
       int band = (int)Math.ceil(R);
       g.pose().pushMatrix();
       g.pose().scale(1.0F / s, 1.0F / s);
+      QuadBatch q = QuadBatch.begin(g);
       if (top == bottom) {
          // Solid colour: merge runs of rows whose edge is (nearly) the same into one quad each.
          int lim = Math.min(band, H / 2);
@@ -142,13 +161,14 @@ public final class Draw {
             while (j + n < lim && Math.round(edge(R, j + n + 0.5F) * 4.0F) / 4.0F == e) {
                n++;
             }
-            span(g, X + e, X + W - e, Y + j, n, top);
-            span(g, X + e, X + W - e, Y + H - j - n, n, top);
+            span(q, X + e, X + W - e, Y + j, n, top);
+            span(q, X + e, X + W - e, Y + H - j - n, n, top);
             j += n;
          }
          if (H - 2 * lim > 0) {
-            g.fill(X, Y + lim, X + W, Y + H - lim, top);
+            q.fill(X, Y + lim, X + W, Y + H - lim, top);
          }
+         q.submit(g);
          g.pose().popMatrix();
          return;
       }
@@ -156,20 +176,21 @@ public final class Draw {
          float e = edge(R, j + 0.5F);
          int ct = Theme.mix(top, bottom, (float)j / Math.max(1, H - 1));
          int cb = Theme.mix(top, bottom, (float)(H - 1 - j) / Math.max(1, H - 1));
-         span(g, X + e, X + W - e, Y + j, ct);
+         span(q, X + e, X + W - e, Y + j, ct);
          if (H - 1 - j > j) {
-            span(g, X + e, X + W - e, Y + H - 1 - j, cb);
+            span(q, X + e, X + W - e, Y + H - 1 - j, cb);
          }
       }
       if (H - 2 * band > 0) {
          int ct = Theme.mix(top, bottom, (float)band / Math.max(1, H - 1));
          int cb = Theme.mix(top, bottom, (float)(H - band) / Math.max(1, H - 1));
          if (ct == cb) {
-            g.fill(X, Y + band, X + W, Y + H - band, ct);
+            q.fill(X, Y + band, X + W, Y + H - band, ct);
          } else {
-            g.fillGradient(X, Y + band, X + W, Y + H - band, ct, cb);
+            q.gradient(X, Y + band, X + W, Y + H - band, ct, cb);
          }
       }
+      q.submit(g);
       g.pose().popMatrix();
    }
 
@@ -179,22 +200,24 @@ public final class Draw {
       }
       r = Math.min(r, Math.min(w, h) / 2);
       if (!smooth() || r <= 0) {
+         QuadBatch b = QuadBatch.begin(g);
          for (int i = 0; i < r; i++) {
             int in = inset(r, i);
             int next = i + 1 < r ? inset(r, i + 1) : 0;
             int len = Math.max(1, in - next);
             if (i == 0) {
-               g.fill(x + in, y, x + w - in, y + 1, color);
-               g.fill(x + in, y + h - 1, x + w - in, y + h, color);
+               b.fill(x + in, y, x + w - in, y + 1, color);
+               b.fill(x + in, y + h - 1, x + w - in, y + h, color);
             } else {
-               g.fill(x + in, y + i, x + in + len, y + i + 1, color);
-               g.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
-               g.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
-               g.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
+               b.fill(x + in, y + i, x + in + len, y + i + 1, color);
+               b.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
+               b.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
+               b.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
             }
          }
-         g.fill(x, y + r, x + 1, y + h - r, color);
-         g.fill(x + w - 1, y + r, x + w, y + h - r, color);
+         b.fill(x, y + r, x + 1, y + h - r, color);
+         b.fill(x + w - 1, y + r, x + w, y + h - r, color);
+         b.submit(g);
          return;
       }
       float s = scale();
@@ -209,25 +232,30 @@ public final class Draw {
       int band = (int)Math.ceil(R);
       g.pose().pushMatrix();
       g.pose().scale(1.0F / s, 1.0F / s);
+      QuadBatch q = QuadBatch.begin(g);
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
          float c = j + 0.5F;
          float eo = edge(R, c);
          boolean solid = c < t;
          float ei = solid ? 0.0F : t + edge(Ri, c - t);
-         for (int yy : (H - 1 - j > j ? new int[]{Y + j, Y + H - 1 - j} : new int[]{Y + j})) {
+         // Top row, then its mirrored bottom row (unless they're the same row).
+         int rows = H - 1 - j > j ? 2 : 1;
+         for (int k = 0; k < rows; k++) {
+            int yy = k == 0 ? Y + j : Y + H - 1 - j;
             if (solid) {
-               span(g, X + eo, X + W - eo, yy, color);
+               span(q, X + eo, X + W - eo, yy, color);
             } else {
-               span(g, X + eo, X + Math.min(W / 2.0F, ei), yy, color);
-               span(g, X + Math.max(W / 2.0F, W - ei), X + W - eo, yy, color);
+               span(q, X + eo, X + Math.min(W / 2.0F, ei), yy, color);
+               span(q, X + Math.max(W / 2.0F, W - ei), X + W - eo, yy, color);
             }
          }
       }
       if (H - 2 * band > 0) {
          int it = (int)Math.round(t);
-         g.fill(X, Y + band, X + it, Y + H - band, color);
-         g.fill(X + W - it, Y + band, X + W, Y + H - band, color);
+         q.fill(X, Y + band, X + it, Y + H - band, color);
+         q.fill(X + W - it, Y + band, X + W, Y + H - band, color);
       }
+      q.submit(g);
       g.pose().popMatrix();
    }
 }

@@ -976,6 +976,33 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
       }
 
+      /** Wheel pixel colours (0 = outside the circle), recomputed only when the brightness changes. */
+      private int[] wheel;
+      private float wheelVal = Float.NaN;
+
+      int[] wheelColors() {
+         if (this.wheel == null || Float.floatToIntBits(this.wheelVal) != Float.floatToIntBits(this.val)) {
+            int[] out = this.wheel != null ? this.wheel : new int[WHEEL * WHEEL];
+            float rad = WHEEL / 2.0F;
+            for (int py = 0; py < WHEEL; py++) {
+               float dy = py + 0.5F - rad;
+               for (int px = 0; px < WHEEL; px++) {
+                  float dx = px + 0.5F - rad;
+                  float d = (float)Math.sqrt(dx * dx + dy * dy);
+                  if (d > rad) {
+                     out[py * WHEEL + px] = 0;
+                     continue;
+                  }
+                  float h = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
+                  out[py * WHEEL + px] = 0xFF000000 | java.awt.Color.HSBtoRGB(h, d / rad, this.val) & 0xFFFFFF;
+               }
+            }
+            this.wheel = out;
+            this.wheelVal = this.val;
+         }
+         return this.wheel;
+      }
+
       @Override
       void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
          float e = ease(anim);
@@ -1003,22 +1030,17 @@ public abstract class VibeScreen extends VibeBaseScreen {
          int wx = this.wheelX();
          int wy = this.wheelY();
          float rad = WHEEL / 2.0F;
+         int[] wheel = this.wheelColors();
+         QuadBatch wb = QuadBatch.begin(g);
          for (int py = 0; py < WHEEL; py++) {
-            float dy = py + 0.5F - rad;
-            int px = 0;
-            while (px < WHEEL) {
-               float dx = px + 0.5F - rad;
-               float d = (float)Math.sqrt(dx * dx + dy * dy);
-               if (d > rad) {
-                  px++;
-                  continue;
+            for (int px = 0; px < WHEEL; px++) {
+               int col = wheel[py * WHEEL + px];
+               if (col != 0) {
+                  wb.fill(wx + px, wy + py, wx + px + 1, wy + py + 1, alpha(col, e));
                }
-               float h = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
-               int col = 0xFF000000 | java.awt.Color.HSBtoRGB(h, d / rad, this.val) & 0xFFFFFF;
-               g.fill(wx + px, wy + py, wx + px + 1, wy + py + 1, alpha(col, e));
-               px++;
             }
          }
+         wb.submit(g);
          double ang = this.hue * 2 * Math.PI;
          int kx = wx + (int)Math.round(rad + Math.cos(ang) * this.sat * rad);
          int ky = wy + (int)Math.round(rad + Math.sin(ang) * this.sat * rad);

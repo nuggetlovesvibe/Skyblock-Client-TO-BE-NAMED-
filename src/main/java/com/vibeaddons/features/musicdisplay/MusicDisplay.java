@@ -254,11 +254,13 @@ public final class MusicDisplay extends Feature {
       Draw.roundFill(g, 0, 0, LYRICS_WIDTH, lyricsHeight(c), 4, Math.round(c.lyricsBackground * 2.55F) << 24);
    }
 
+   private static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("\\S+");
+
    /** Splits {@code s} into rows that fit {@code max} px, breaking between words. Returns [start, end) char pairs. */
    static List<int[]> wrap(String s, int max) {
       Font f = font();
       List<int[]> out = new ArrayList<>();
-      java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\S+").matcher(s);
+      java.util.regex.Matcher m = WORD.matcher(s);
       int start = -1;
       int end = -1;
       while (m.find()) {

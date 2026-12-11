@@ -117,6 +117,6 @@ public final class TunnelMapsFeature extends Feature {
          return "";
       }
       CustomData data = mc.player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
-      return data == null ? "" : data.copyTag().getStringOr("id", "");
+      return data == null ? "" : data.tag.getStringOr("id", "");
    }
 }

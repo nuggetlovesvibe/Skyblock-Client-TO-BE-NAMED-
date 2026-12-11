@@ -298,8 +298,13 @@ public class VibeMenuScreen extends VibeBaseScreen {
       g.text(this.font, title, x, y, -1, true);
       int sep = x + this.font.width(title) + 8;
       g.fill(sep, y - 1, sep + 1, y + 9, 0x40FFFFFF);
-      String sub = this.cards.size() + (this.cards.size() == 1 ? " module" : " modules") + " · "
-         + onCount(this.cards.stream().map(c -> c.feature).toList()) + " on";
+      int on = 0;
+      for (Card c : this.cards) {
+         if (c.feature.isEnabled()) {
+            on++;
+         }
+      }
+      String sub = this.cards.size() + (this.cards.size() == 1 ? " module" : " modules") + " · " + on + " on";
       g.text(this.font, sub, sep + 8, y, VibeScreen.TEXT_DIM, false);
       int bx = this.search.getX() - 6;
       Draw.roundFill(g, bx - 10, this.wy + 7, this.search.getWidth() + 18, 16, 8, 0x1AFFFFFF);
@@ -308,13 +313,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
    }
 
    private static int mix(int a, int b, float t) {
-      int r = 0;
-      for (int s = 0; s <= 24; s += 8) {
-         int ca = a >>> s & 0xFF;
-         int cb = b >>> s & 0xFF;
-         r |= Math.round(ca + (cb - ca) * t) << s;
-      }
-      return r;
+      return Theme.mix(a, b, t);
    }
 
    private void drawContent(GuiGraphicsExtractor g, int mx, int my) {

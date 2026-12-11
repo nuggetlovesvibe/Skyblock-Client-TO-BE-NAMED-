@@ -126,7 +126,8 @@ public final class EtherwarpOverlay extends Feature {
       if (data == null) {
          return null;
       }
-      CompoundTag tag = data.copyTag();
+      // Only read from, so the item's own tag is used instead of a copy (this runs every frame).
+      CompoundTag tag = data.tag;
       return tag.getIntOr("ethermerge", 0) == 1 || "ETHERWARP_CONDUIT".equals(tag.getStringOr("id", "")) ? tag : null;
    }
 

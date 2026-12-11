@@ -18,7 +18,7 @@ public final class GalaxyWhitelist {
          try {
             CustomData data = (CustomData)stack.get(DataComponents.CUSTOM_DATA);
             if (data != null) {
-               String id = data.copyTag().getStringOr("id", "");
+               String id = data.tag.getStringOr("id", "");
                if (!id.isEmpty()) {
                   return id;
                }

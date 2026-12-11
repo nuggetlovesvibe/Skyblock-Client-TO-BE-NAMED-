@@ -92,8 +92,17 @@ public final class PlayerDisplay extends Feature {
    private record Stat(String name, Supplier<PlayerDisplayConfig.Hud> hud, Supplier<String> live, Supplier<String> example) {
    }
 
+   /** Every supplier reads the live config/action bar, so the list is built once instead of every frame. */
+   private static Stat[] stats;
+
    private static Stat[] stats() {
-      PlayerDisplayConfig c = c();
+      if (stats == null) {
+         stats = buildStats();
+      }
+      return stats;
+   }
+
+   private static Stat[] buildStats() {
       return new Stat[]{
          new Stat("Health", () -> c().health,
             () -> ActionBar.health != 0 && ActionBar.maxHealth != 0 ? text(ActionBar.health, ActionBar.maxHealth, "❤") : "",
