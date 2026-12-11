@@ -39,7 +39,9 @@
 		"protectitem.KeyboardHandlerMixin",
 		"playeresp.PlayerEspMixin",
 		"customnames.FontNamesMixin",
-		"cape.CapeLayerMixin"
+		"cape.CapeLayerMixin",
+		"armorhider.ArmorHiderMixin",
+		"playerscale.LivingEntityRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

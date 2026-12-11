@@ -246,8 +246,29 @@ public abstract class VibeScreen extends VibeBaseScreen {
    /** Keybind row waiting for a key, or null. */
    protected Keybind listening;
 
+   /** Text row being typed into, or null. */
+   protected TextInput typing;
+
+   @Override
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+      if (this.typing != null) {
+         this.typing.type(e.codepoint());
+         return true;
+      }
+      return super.charTyped(e);
+   }
+
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.typing != null) {
+         int k = e.key();
+         if (k == 259) {
+            this.typing.backspace();
+         } else if (k == 256 || k == 257 || k == 335) {
+            this.typing = null;
+         }
+         return true;
+      }
       if (this.listening != null) {
          Keybind k = this.listening;
          this.listening = null;
@@ -261,6 +282,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
+      if (this.typing != null && !this.typing.contains(mx, my)) {
+         this.typing = null;
+      }
       if (this.listening != null && e.button() > 1) {
          Keybind k = this.listening;
          this.listening = null;
@@ -535,6 +559,81 @@ public abstract class VibeScreen extends VibeBaseScreen {
          this.mapping.setKey(key);
          net.minecraft.client.KeyMapping.resetMapping();
          VibeScreen.this.minecraft.options.save();
+      }
+   }
+
+   /** Single-line text field. Click to type, Enter/Esc or click elsewhere to finish. */
+   public class TextInput extends Row {
+      final Supplier<String> get;
+      final Consumer<String> set;
+      final String placeholder;
+      final int max;
+
+      public TextInput(String label, String placeholder, int max, Supplier<String> get, Consumer<String> set) {
+         super(label);
+         this.placeholder = placeholder;
+         this.max = max;
+         this.get = get;
+         this.set = set;
+      }
+
+      boolean focused() {
+         return VibeScreen.this.typing == this;
+      }
+
+      @Override
+      protected String value() {
+         return this.get.get();
+      }
+
+      @Override
+      protected boolean enabled() {
+         return this.focused();
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         VibeScreen.this.typing = this.focused() ? null : this;
+      }
+
+      void type(int codepoint) {
+         String v = this.get.get();
+         if (codepoint >= 32 && codepoint != 127 && codepoint != 0xA7 && v.length() < this.max) {
+            this.set.accept(v + new String(Character.toChars(codepoint)));
+         }
+      }
+
+      void backspace() {
+         String v = this.get.get();
+         if (!v.isEmpty()) {
+            this.set.accept(v.substring(0, v.offsetByCodePoints(v.length(), -1)));
+         }
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ROW);
+         if (this.focused()) {
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ENABLED);
+         }
+         if (this.hoverAnim > 0.01F) {
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, alpha(HOVER, this.hoverAnim));
+         }
+         int ty = this.y + (this.h - 8) / 2;
+         String label = Draw.title(this.label);
+         g.text(VibeScreen.this.font, label, this.x + 7, ty, TEXT, false);
+         String v = this.get.get();
+         boolean empty = v.isEmpty();
+         String shown = empty && !this.focused() ? this.placeholder : v;
+         if (this.focused() && System.currentTimeMillis() / 500L % 2L == 0L) {
+            shown = shown + "_";
+         }
+         int room = this.w - 21 - VibeScreen.this.font.width(label);
+         while (shown.length() > 1 && VibeScreen.this.font.width(shown) > room) {
+            shown = shown.substring(1);
+         }
+         int col = empty && !this.focused() ? TEXT_DIM : TEXT;
+         g.text(VibeScreen.this.font, shown, this.x + this.w - 7 - VibeScreen.this.font.width(shown), ty, col, false);
       }
    }
 
