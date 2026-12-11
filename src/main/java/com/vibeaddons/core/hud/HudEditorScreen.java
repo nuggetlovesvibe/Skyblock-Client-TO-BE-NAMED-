@@ -62,7 +62,7 @@ public class HudEditorScreen extends Screen {
       for (Movable m : HudLayout.all()) {
          int[] b = this.box(m);
          boolean h = m == hover;
-         if (com.vibeaddons.core.ui.Theme.style() != com.vibeaddons.core.ui.Theme.BUBBLE) {
+         if (!com.vibeaddons.core.ui.Theme.styleDef().glow()) {
             Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.vibeaddons.core.ui.Theme.radius(), h ? VibeScreen.HOVER : 0x30FFFFFF);
             Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.vibeaddons.core.ui.Theme.radius(), h ? com.vibeaddons.core.ui.Theme.accent() : 0x80FFFFFF);
          } else {

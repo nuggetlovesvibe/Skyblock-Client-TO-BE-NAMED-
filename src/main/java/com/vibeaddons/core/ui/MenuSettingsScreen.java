@@ -16,6 +16,8 @@ public class MenuSettingsScreen extends VibeScreen {
       Theme.Config c = Theme.get();
       this.rows.add(new Header("Look"));
       this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
+      this.rows.add(new Dropdown("Layout", Theme.LAYOUTS, () -> c.layout, v -> c.layout = v));
+      this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
       this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
       this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
@@ -35,7 +37,7 @@ public class MenuSettingsScreen extends VibeScreen {
 
    @Override
    protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
-      g.text(this.font, "Preview", x + PAD + 1, y + PAD, -1, false);
+      Fonts.text(g, this.font, "Preview", x + PAD + 1, y + PAD, -1, false);
       int cx = x + PAD;
       int cw = w - 2 * PAD;
       int cy = y + HEADER + 2;
@@ -46,17 +48,17 @@ public class MenuSettingsScreen extends VibeScreen {
          Draw.roundFill(g, cx, cy, cw, ch, r, on ? Theme.accent(0.22F) : 0x14FFFFFF);
          Draw.roundOutline(g, cx, cy, cw, ch, r, on ? Theme.accent(0.75F) : 0x1FFFFFFF);
          Draw.roundFill(g, cx + 8, cy + 9, 5, 5, 2, Theme.accent());
-         g.text(this.font, i == 0 ? "Example Module" : "Another Module", cx + 18, cy + 8, on ? 0xFFFFFFFF : TEXT_DIM, false);
+         Fonts.text(g, this.font, i == 0 ? "Example Module" : "Another Module", cx + 18, cy + 8, on ? 0xFFFFFFFF : TEXT_DIM, false);
          int sw = 16;
          int sx = cx + cw - 8 - sw;
          Draw.roundFill(g, sx, cy + 7, sw, 9, 4, on ? Theme.accent() : 0x33FFFFFF);
          Draw.roundFill(g, on ? sx + sw - 8 : sx + 1, cy + 8, 7, 7, 3, 0xFFFFFFFF);
          if (Theme.get().descriptions) {
-            g.text(this.font, on ? "Turned on" : "Turned off", cx + 8, cy + 23, TEXT_DIM, false);
+            Fonts.text(g, this.font, on ? "Turned on" : "Turned off", cx + 8, cy + 23, TEXT_DIM, false);
          }
          cy += ch + 6;
       }
-      g.text(this.font, "Click a card to try it", cx, cy + 2, TEXT_DIM, false);
+      Fonts.text(g, this.font, "Click a card to try it", cx, cy + 2, TEXT_DIM, false);
    }
 
    @Override
@@ -83,5 +85,16 @@ public class MenuSettingsScreen extends VibeScreen {
    @Override
    protected void save() {
       Theme.save();
+   }
+
+   /** Back to the menu, rebuilt in case the layout changed. */
+   @Override
+   public void onClose() {
+      if (this.parent instanceof VibeMenuScreen || this.parent instanceof VibeTabsScreen) {
+         this.save();
+         this.minecraft.gui.setScreen(VibeMenuScreen.open(null));
+      } else {
+         super.onClose();
+      }
    }
 }

@@ -200,10 +200,10 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
-      g.text(this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
+      Fonts.text(g, this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
       g.fill(this.px + PAD, this.py + HEADER - 5, this.px + PANEL_W - PAD, this.py + HEADER - 4, 0x14FFFFFF);
       String hint = this.headerHint();
-      g.text(this.font, hint, this.px + PANEL_W - PAD - 1 - this.font.width(hint), this.py + PAD, TEXT_DIM, false);
+      Fonts.text(g, this.font, hint, this.px + PANEL_W - PAD - 1 - Fonts.width(this.font, hint), this.py + PAD, TEXT_DIM, false);
 
       boolean overList = this.openDropdown != null && this.openDropdown.hoveredItem(mx, my) >= 0;
       this.layout();
@@ -417,9 +417,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
             Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), alpha(HOVER, this.hoverAnim));
          }
          int ty = this.y + (this.h - 8) / 2;
-         g.text(VibeScreen.this.font, Draw.title(this.label), this.x + 7, ty, TEXT, false);
+         Fonts.text(g, VibeScreen.this.font, Draw.title(this.label), this.x + 7, ty, TEXT, false);
          String v = Draw.title(this.value());
-         g.text(VibeScreen.this.font, v, this.x + this.w - 7 - VibeScreen.this.font.width(v), ty, this.hoverAnim > 0.5F ? TEXT : TEXT_DIM, false);
+         Fonts.text(g, VibeScreen.this.font, v, this.x + this.w - 7 - Fonts.width(VibeScreen.this.font, v), ty, this.hoverAnim > 0.5F ? TEXT : TEXT_DIM, false);
       }
    }
 
@@ -441,8 +441,8 @@ public abstract class VibeScreen extends VibeBaseScreen {
       @Override
       protected void draw(GuiGraphicsExtractor g) {
          int ty = this.y + this.h - 10;
-         g.text(VibeScreen.this.font, Draw.title(this.label), this.x + 2, ty, ACCENT, false);
-         g.fill(this.x + 4 + VibeScreen.this.font.width(Draw.title(this.label)), ty + 4, this.x + this.w, ty + 5, 0x30FFFFFF);
+         Fonts.text(g, VibeScreen.this.font, Draw.title(this.label), this.x + 2, ty, ACCENT, false);
+         g.fill(this.x + 4 + Fonts.width(VibeScreen.this.font, Draw.title(this.label)), ty + 4, this.x + this.w, ty + 5, 0x30FFFFFF);
       }
    }
 
@@ -645,19 +645,19 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
          int ty = this.y + (this.h - 8) / 2;
          String label = Draw.title(this.label);
-         g.text(VibeScreen.this.font, label, this.x + 7, ty, TEXT, false);
+         Fonts.text(g, VibeScreen.this.font, label, this.x + 7, ty, TEXT, false);
          String v = this.get.get();
          boolean empty = v.isEmpty();
          String shown = empty && !this.focused() ? this.placeholder : v;
          if (this.focused() && System.currentTimeMillis() / 500L % 2L == 0L) {
             shown = shown + "_";
          }
-         int room = this.w - 21 - VibeScreen.this.font.width(label);
-         while (shown.length() > 1 && VibeScreen.this.font.width(shown) > room) {
+         int room = this.w - 21 - Fonts.width(VibeScreen.this.font, label);
+         while (shown.length() > 1 && Fonts.width(VibeScreen.this.font, shown) > room) {
             shown = shown.substring(1);
          }
          int col = empty && !this.focused() ? TEXT_DIM : TEXT;
-         g.text(VibeScreen.this.font, shown, this.x + this.w - 7 - VibeScreen.this.font.width(shown), ty, col, false);
+         Fonts.text(g, VibeScreen.this.font, shown, this.x + this.w - 7 - Fonts.width(VibeScreen.this.font, shown), ty, col, false);
       }
    }
 
@@ -763,7 +763,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
             if (i == hov) {
                Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
             }
-            g.text(VibeScreen.this.font, Draw.title(this.options[i]), this.x + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
+            Fonts.text(g, VibeScreen.this.font, Draw.title(this.options[i]), this.x + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
          }
          g.disableScissor();
       }
@@ -840,7 +840,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       protected void draw(GuiGraphicsExtractor g) {
          super.draw(g);
          String v = Draw.title(this.value());
-         int sx = this.x + this.w - 7 - VibeScreen.this.font.width(v) - 12;
+         int sx = this.x + this.w - 7 - Fonts.width(VibeScreen.this.font, v) - 12;
          int sy = this.y + (this.h - 8) / 2;
          Draw.roundFill(g, sx, sy, 8, 8, 4, Palette.argb(this.get.getAsInt()));
          Draw.roundOutline(g, sx, sy, 8, 8, 4, 0x40FFFFFF);
@@ -1062,11 +1062,11 @@ public abstract class VibeScreen extends VibeBaseScreen {
             Draw.roundOutline(g, hx, hy, hw, 14, 4, alpha(Theme.accent(), e));
          }
          String shown = "#" + this.hex + (this.hexFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
-         g.text(VibeScreen.this.font, shown, hx + 5, hy + 3, alpha(this.hex.length() == 6 || this.hexFocused ? TEXT : TEXT_DIM, e), false);
+         Fonts.text(g, VibeScreen.this.font, shown, hx + 5, hy + 3, alpha(this.hex.length() == 6 || this.hexFocused ? TEXT : TEXT_DIM, e), false);
          int shownIdx = hov >= 0 ? hov : sel;
          String name = Draw.title(Palette.name(shownIdx));
-         g.text(VibeScreen.this.font, name, hx, hy + 20, alpha(TEXT_DIM, e), false);
-         g.text(VibeScreen.this.font, "Type a hex code", hx, hy + 32, alpha(0xFF6E6680, e), false);
+         Fonts.text(g, VibeScreen.this.font, name, hx, hy + 20, alpha(TEXT_DIM, e), false);
+         Fonts.text(g, VibeScreen.this.font, "Type a hex code", hx, hy + 32, alpha(0xFF6E6680, e), false);
          g.disableScissor();
       }
    }
@@ -1121,7 +1121,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          if (hv > 0.01F) {
             Draw.roundFill(g, bx, this.y, bw, this.h, Theme.radius(), alpha(HOVER, hv));
          }
-         g.text(VibeScreen.this.font, text, bx + (bw - VibeScreen.this.font.width(text)) / 2, this.y + (this.h - 8) / 2, TEXT, false);
+         Fonts.text(g, VibeScreen.this.font, text, bx + (bw - Fonts.width(VibeScreen.this.font, text)) / 2, this.y + (this.h - 8) / 2, TEXT, false);
       }
    }
 }
