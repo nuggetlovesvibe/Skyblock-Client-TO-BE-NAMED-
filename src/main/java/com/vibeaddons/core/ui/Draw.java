@@ -6,23 +6,44 @@ public final class Draw {
    private Draw() {
    }
 
+   /** Small words that stay lowercase in titles (unless first, or right after a colon). */
+   private static final java.util.Set<String> MINOR = java.util.Set.of(
+      "a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "with", "from", "as", "per", "via", "vs"
+   );
+
+   /** Title Case: capitalises every major word, keeps small words like "a", "an", "the", "to" lowercase. Keeps § codes. */
    public static String title(String text) {
       StringBuilder b = new StringBuilder(text.length());
       boolean start = true;
-
-      for (int i = 0; i < text.length(); i++) {
+      boolean first = true;
+      int n = text.length();
+      for (int i = 0; i < n; i++) {
          char c = text.charAt(i);
-         if (c == 167 && i + 1 < text.length()) {
+         if (c == '\u00a7' && i + 1 < n) {
             b.append(c).append(text.charAt(++i));
          } else if (Character.isLetter(c)) {
-            b.append(start ? Character.toUpperCase(c) : c);
+            if (start) {
+               int j = i;
+               while (j < n && (Character.isLetter(text.charAt(j)) || text.charAt(j) == '\'')) {
+                  j++;
+               }
+               String word = text.substring(i, j);
+               boolean minor = !first && MINOR.contains(word.toLowerCase(java.util.Locale.ROOT));
+               b.append(minor ? word.toLowerCase(java.util.Locale.ROOT) : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+               i = j - 1;
+               first = false;
+            } else {
+               b.append(c);
+            }
             start = false;
          } else {
             b.append(c);
-            start = Character.isWhitespace(c) || c == '(' || c == '-' || c == '/';
+            start = Character.isWhitespace(c) || c == '(' || c == '-' || c == '/' || c == '[' || c == '"';
+            if (c == ':' || c == '.' || c == '!' || c == '?') {
+               first = true;
+            }
          }
       }
-
       return b.toString();
    }
 

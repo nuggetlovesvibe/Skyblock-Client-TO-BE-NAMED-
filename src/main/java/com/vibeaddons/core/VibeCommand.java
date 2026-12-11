@@ -2,6 +2,7 @@ package com.vibeaddons.core;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.update.Updater;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -32,31 +33,36 @@ public final class VibeCommand {
    }
 
    private static int list(FabricClientCommandSource src) {
-      src.sendFeedback(Component.literal("§d" + VibeAddons.NAME + " §7V" + VibeAddons.version()));
+      src.sendFeedback(t("§d" + VibeAddons.NAME + " §7V" + VibeAddons.version()));
       for (Category c : Category.values()) {
          var features = FeatureManager.in(c);
          if (features.isEmpty()) {
             continue;
          }
-         src.sendFeedback(Component.literal("§5" + c.displayName));
+         src.sendFeedback(t("§5" + c.displayName));
          for (Feature f : features) {
-            src.sendFeedback(Component.literal((f.isEnabled() ? " §a● " : " §c○ ") + "§f" + f.name + " §8(" + f.id + ") §7" + f.description));
+            src.sendFeedback(t((f.isEnabled() ? " §a● " : " §c○ ") + "§f" + f.name + " §8(" + f.id + ") §7" + f.description));
          }
       }
       return 1;
+   }
+
+   /** Chat text in Title Case. */
+   private static Component t(String s) {
+      return Component.literal(Draw.title(s));
    }
 
    private static int update(FabricClientCommandSource src) {
       switch (Updater.state()) {
          case AVAILABLE -> {
             Updater.downloadAndInstallAsync();
-            src.sendFeedback(Component.literal("§dDownloading V" + Updater.latestVersion() + "..."));
+            src.sendFeedback(t("§dDownloading V" + Updater.latestVersion() + "..."));
          }
          case READY -> Updater.restartNow();
-         case CHECKING, DOWNLOADING -> src.sendFeedback(Component.literal("§7Busy, try again in a moment"));
+         case CHECKING, DOWNLOADING -> src.sendFeedback(t("§7Busy, try again in a moment"));
          default -> {
             Updater.checkAsync();
-            src.sendFeedback(Component.literal("§7Checking for updates... run /vibe update again to install"));
+            src.sendFeedback(t("§7Checking for updates... run /vibe update again to install"));
          }
       }
       return 1;
@@ -65,12 +71,12 @@ public final class VibeCommand {
    private static int toggle(FabricClientCommandSource src, String id) {
       var feature = FeatureManager.byId(id);
       if (feature.isEmpty()) {
-         src.sendError(Component.literal("Unknown feature: " + id));
+         src.sendError(t("Unknown feature: " + id));
          return 0;
       }
       Feature f = feature.get();
       f.setEnabled(!f.isEnabled());
-      src.sendFeedback(Component.literal("§d" + f.name + (f.isEnabled() ? " §aenabled" : " §cdisabled")));
+      src.sendFeedback(t("§d" + f.name + (f.isEnabled() ? " §aenabled" : " §cdisabled")));
       return 1;
    }
 }

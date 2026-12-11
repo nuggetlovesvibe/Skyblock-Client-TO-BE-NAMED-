@@ -1,17 +1,23 @@
 package com.vibeaddons.core.ui;
 
 import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.hud.HudConfig;
+import com.vibeaddons.core.hud.HudLayout;
+import com.vibeaddons.core.hud.Movable;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Short on-screen message drawn just above the action bar, so Hypixel's health/defense/mana line
  * (which constantly overwrites the action bar) can't replace it. Use instead of sendOverlayMessage.
+ * Its position and size can be changed in Edit GUI.
  */
 public final class HudMessage {
    private static final long FADE_MS = 400L;
+   private static final String SAMPLE = "§dGalaxy Hand: §fAdded §rItem §fTo The Whitelist (Galaxy Off)";
    private static volatile String text;
    private static volatile long shownAt;
    private static volatile long duration;
@@ -29,7 +35,32 @@ public final class HudMessage {
       shownAt = System.currentTimeMillis();
    }
 
+   private static Font font() {
+      return Minecraft.getInstance().font;
+   }
+
+   /** Width of the box around a message before scaling. */
+   private static int boxW(String t) {
+      return font().width(t) + 10;
+   }
+
+   private static int defaultX(int w, int boxW, float s) {
+      return Math.round((w - boxW * s) / 2.0F);
+   }
+
+   private static int defaultY(int h) {
+      // Vanilla's action bar sits at h - 68; one line above it, clear of Hypixel's stats line.
+      return h - 68 - 17;
+   }
+
+   private static void drawBox(GuiGraphicsExtractor g, String t, float a) {
+      int tw = font().width(t);
+      Draw.roundFill(g, 0, 0, tw + 10, 14, 3, Math.round(a * 0x90) << 24);
+      g.text(font(), t, 5, 3, Math.max(8, Math.round(a * 255.0F)) << 24 | 0xFFFFFF, true);
+   }
+
    public static void register() {
+      HudLayout.register(new Element());
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("hud_message"), (g, delta) -> {
          String t = text;
          if (t == null) {
@@ -41,17 +72,77 @@ public final class HudMessage {
             return;
          }
          float a = Math.min(1.0F, Math.min(age, duration - age) / (float)FADE_MS);
-         int alpha = Math.max(8, Math.round(a * 255.0F));
          Minecraft mc = Minecraft.getInstance();
-         Font font = mc.font;
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
-         // Vanilla's action bar sits at h - 68; go one line above it, clear of Hypixel's stats line.
-         int y = h - 68 - 14;
-         int tw = font.width(t);
-         int x = (w - tw) / 2;
-         Draw.roundFill(g, x - 5, y - 3, tw + 10, 14, 3, (Math.round(a * 0x90) << 24));
-         g.text(font, t, x, y, alpha << 24 | 0xFFFFFF, true);
+         HudConfig c = HudConfig.get();
+         float s = c.messageScale;
+         int x = defaultX(w, boxW(t), s) + c.messageOffsetX;
+         int y = defaultY(h) + c.messageOffsetY;
+         g.pose().pushMatrix();
+         g.pose().translate(x, y);
+         g.pose().scale(s, s);
+         drawBox(g, t, a);
+         g.pose().popMatrix();
       });
+   }
+
+   private static final class Element implements Movable {
+      @Override
+      public String name() {
+         return "Messages";
+      }
+
+      @Override
+      public int x(int w, int h) {
+         return defaultX(w, this.baseWidth(), this.scale()) + HudConfig.get().messageOffsetX;
+      }
+
+      @Override
+      public int y(int w, int h) {
+         return defaultY(h) + HudConfig.get().messageOffsetY;
+      }
+
+      @Override
+      public float scale() {
+         return HudConfig.get().messageScale;
+      }
+
+      @Override
+      public int baseWidth() {
+         return boxW(SAMPLE);
+      }
+
+      @Override
+      public int baseHeight() {
+         return 14;
+      }
+
+      @Override
+      public void set(int x, int y, float scale, int w, int h) {
+         HudConfig c = HudConfig.get();
+         c.messageScale = scale;
+         c.messageOffsetX = x - defaultX(w, this.baseWidth(), scale);
+         c.messageOffsetY = y - defaultY(h);
+      }
+
+      @Override
+      public void drawPreview(GuiGraphicsExtractor g) {
+         drawBox(g, SAMPLE, 1.0F);
+      }
+
+      @Override
+      public void reset() {
+         HudConfig d = new HudConfig();
+         HudConfig c = HudConfig.get();
+         c.messageOffsetX = d.messageOffsetX;
+         c.messageOffsetY = d.messageOffsetY;
+         c.messageScale = d.messageScale;
+      }
+
+      @Override
+      public void save() {
+         HudConfig.get().save();
+      }
    }
 }

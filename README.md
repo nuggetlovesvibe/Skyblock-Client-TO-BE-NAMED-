@@ -15,6 +15,7 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 
 ## Commands
 - `/vibe` (or Right Shift) opens the menu: every module, grouped by category. Click a module for its settings, click its box to turn it on or off.
+- **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset.
 - `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe update` checks for and installs updates.
 
 ## Features
