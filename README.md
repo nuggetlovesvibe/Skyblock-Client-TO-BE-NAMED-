@@ -33,6 +33,3 @@ Keybinds for all modules are in Controls > Vibe Addons.
 - `com.vibeaddons.mixin.<id>` - that feature's mixins (listed in `vibeaddons.mixins.json`).
 
 Adding a feature: make a `Feature` subclass in its own package, register it in `VibeAddons.onInitializeClient`, check `isEnabled()` in its hooks, and give it a settings screen that extends `VibeScreen`. It shows up in `/vibe` automatically.
-
-## Standalone mods
-`galaxy hand/` still holds the standalone Galaxy Hand jar for existing installs. Remove standalone Galaxy Hand or Tunnel Maps jars before installing Vibe Addons (Fabric refuses to load both). Their settings are imported automatically.
