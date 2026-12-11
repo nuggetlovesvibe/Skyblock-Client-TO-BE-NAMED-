@@ -21,7 +21,7 @@ public final class ItemData {
    static {
       List<ChatFormatting> c = new ArrayList<>();
       for (ChatFormatting f : ChatFormatting.values()) {
-         if (f.isColor()) {
+         if (TextColor.fromLegacyFormat(f) != null) {
             c.add(f);
          }
       }

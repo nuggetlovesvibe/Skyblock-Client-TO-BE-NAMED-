@@ -34,8 +34,8 @@ public enum ItemRarity {
 
    ItemRarity(ChatFormatting base, int hypixelRgb) {
       this.base = base;
-      Integer c = base.getColor();
-      this.rgb = c == null ? 0xFFFFFF : c;
+      net.minecraft.network.chat.TextColor c = net.minecraft.network.chat.TextColor.fromLegacyFormat(base);
+      this.rgb = c == null ? 0xFFFFFF : c.getValue();
       this.hypixelRgb = hypixelRgb;
       this.loreName = this.name().replace('_', ' ');
    }
