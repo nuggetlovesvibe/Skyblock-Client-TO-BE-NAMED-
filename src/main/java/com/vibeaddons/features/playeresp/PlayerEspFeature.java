@@ -2,6 +2,8 @@ package com.vibeaddons.features.playeresp;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.render.WorldBoxes;
+import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.features.galaxyhand.GalaxySettings;
 import com.vibeaddons.core.util.PartyTracker;
 import java.awt.Color;
@@ -9,11 +11,15 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class PlayerEspFeature extends Feature {
    public static final PlayerEspFeature INSTANCE = new PlayerEspFeature();
@@ -38,7 +44,7 @@ public final class PlayerEspFeature extends Feature {
    };
 
    private PlayerEspFeature() {
-      super("player_esp", "Player ESP", "Fills and outlines other players through walls in your Galaxy Hand colours.", Category.VISUAL, true);
+      super("player_esp", "Player ESP", "Highlights other players through walls with a glow, model fill and/or box.", Category.VISUAL, true);
    }
 
    public String icon() {
@@ -61,6 +67,39 @@ public final class PlayerEspFeature extends Feature {
             var2.register(new PlayerEspLayer(var4));
          }
       });
+      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         try {
+            renderBoxes(ctx);
+         } catch (Throwable ignored) {
+         }
+      });
+   }
+
+   private static void renderBoxes(LevelRenderContext ctx) {
+      PlayerEspConfig c = PlayerEspConfig.get();
+      Minecraft mc = Minecraft.getInstance();
+      if (!c.box || !INSTANCE.isEnabled() || mc.level == null) {
+         return;
+      }
+      float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+      long now = System.currentTimeMillis();
+      for (Player p : mc.level.players()) {
+         if (!shouldOutline(p)) {
+            continue;
+         }
+         Vec3 pos = p.getPosition(pt);
+         AABB box = p.getBoundingBox().move(pos.subtract(p.position())).inflate(0.05);
+         int rgb = colourAt(now, 0.0);
+         if (c.boxFill) {
+            WorldBoxes.filled(ctx, box, 0x40000000 | rgb, true);
+         }
+         WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, c.boxLineWidth, true);
+      }
+   }
+
+   /** Glow outline (vanilla glowing effect) for this entity. */
+   public static boolean shouldGlow(Entity e) {
+      return PlayerEspConfig.get().glow && shouldOutline(e);
    }
 
    public static boolean shouldOutline(Entity var0) {
@@ -119,6 +158,10 @@ public final class PlayerEspFeature extends Feature {
    }
 
    public static int colourAt(long var0, double var2) {
+      int fixed = PlayerEspConfig.get().color;
+      if (fixed > 0) {
+         return Colors.RGB[Math.min(16, fixed) - 1];
+      }
       int var4 = 16;
 
       try {
