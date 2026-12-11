@@ -109,7 +109,7 @@ public final class VibeAddons implements ClientModInitializer {
          }
          if (openMenu && client.gui.screen() == null) {
             openMenu = false;
-            client.gui.setScreen(new VibeMenuScreen(null));
+            client.gui.setScreen(VibeMenuScreen.open(null));
          }
          if (System.currentTimeMillis() >= nextCheck) {
             nextCheck = System.currentTimeMillis() + (5L + (long)(Math.random() * 5.0)) * 60000L;

@@ -1,0 +1,339 @@
+package com.vibeaddons.core.ui;
+
+import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.Category;
+import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.FeatureManager;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/**
+ * "Tabs" menu layout: category tabs across the top, a filter row under them, the module list on the left and the
+ * selected module's details on the right, Edit HUDs at the bottom left. Left-click a module to toggle it,
+ * right-click to show it on the right.
+ */
+public class VibeTabsScreen extends VibeBaseScreen {
+   private static final int TOP_H = 28;
+   private static final int SUB_H = 22;
+   private static final int LIST_W = 150;
+   private static final int ROW_H = 16;
+   private static final int LABEL = 0xFF6E6680;
+   private static final String[] FILTERS = {"All", "Enabled", "Disabled"};
+
+   private static Category selected = Category.ALL;
+   private static int filter;
+   private static Feature focused;
+
+   private final Screen parent;
+   private int wx;
+   private int wy;
+   private int ww;
+   private int wh;
+   private int listTop;
+   private int listH;
+   private double scroll;
+   private List<Feature> shown = List.of();
+   private final List<int[]> tabBoxes = new ArrayList<>();
+   private final List<int[]> filterBoxes = new ArrayList<>();
+   private long lastFrame = System.nanoTime();
+   private float dt;
+
+   public VibeTabsScreen(Screen parent) {
+      super(Component.literal(VibeAddons.NAME), parent);
+      this.parent = parent;
+   }
+
+   @Override
+   protected void init() {
+      this.ww = Math.min(this.width - 20, 680);
+      this.wh = Math.min(this.height - 20, 380);
+      this.wx = (this.width - this.ww) / 2;
+      this.wy = (this.height - this.wh) / 2;
+      this.listTop = this.wy + TOP_H + SUB_H + 4;
+      this.listH = this.wh - TOP_H - SUB_H - 4 - 30;
+      this.refresh();
+   }
+
+   private void refresh() {
+      List<Feature> out = new ArrayList<>();
+      for (Feature f : FeatureManager.in(selected)) {
+         if (filter == 0 || (filter == 1) == f.isEnabled()) {
+            out.add(f);
+         }
+      }
+      this.shown = out;
+      this.scroll = Math.max(0.0, Math.min(this.scroll, Math.max(0, this.shown.size() * ROW_H - this.listH)));
+   }
+
+   private int rowAt(double mx, double my) {
+      if (mx < this.wx + 4 || mx >= this.wx + LIST_W || my < this.listTop || my >= this.listTop + this.listH) {
+         return -1;
+      }
+      int i = (int)((my - this.listTop + this.scroll) / ROW_H);
+      return i >= 0 && i < this.shown.size() ? i : -1;
+   }
+
+   private boolean in(int[] b, double mx, double my) {
+      return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3];
+   }
+
+   private int[] editBox() {
+      return new int[]{this.wx + 8, this.wy + this.wh - 24, LIST_W - 16, 16};
+   }
+
+   private int[] settingsBox() {
+      return new int[]{this.wx + this.ww - 26, this.wy + 6, 18, 16};
+   }
+
+   private int[] toggleBox() {
+      return new int[]{this.wx + LIST_W + 16, this.wy + TOP_H + SUB_H + 70, 120, 16};
+   }
+
+   private int[] openBox() {
+      return new int[]{this.wx + LIST_W + 16, this.wy + TOP_H + SUB_H + 92, 120, 16};
+   }
+
+   @Override
+   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      long now = System.nanoTime();
+      this.dt = Math.min(0.1F, (now - this.lastFrame) / 1.0E9F);
+      this.lastFrame = now;
+      Theme.refresh();
+      Theme.dim(g, this.width, this.height);
+      Theme.panel(g, this.wx, this.wy, this.ww, this.wh);
+      g.fill(this.wx + 8, this.wy + TOP_H, this.wx + this.ww - 8, this.wy + TOP_H + 1, 0x18FFFFFF);
+      g.fill(this.wx + 8, this.wy + TOP_H + SUB_H, this.wx + this.ww - 8, this.wy + TOP_H + SUB_H + 1, 0x18FFFFFF);
+      g.fill(this.wx + LIST_W + 4, this.wy + TOP_H + SUB_H + 6, this.wx + LIST_W + 5, this.wy + this.wh - 8, 0x18FFFFFF);
+   }
+
+   @Override
+   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      super.extractRenderState(g, mx, my, partialTick);
+      Font f = this.font;
+      int r = Theme.radius();
+      // Top tabs: icon + label pills, the active one tinted. Labels drop to icons when space is short.
+      Category[] cats = Category.values();
+      this.tabBoxes.clear();
+      int avail = this.ww - 50;
+      int full = 0;
+      for (Category c : cats) {
+         full += Fonts.width(f, c.displayName) + 26;
+      }
+      boolean labels = full <= avail;
+      int total = 0;
+      for (Category c : cats) {
+         total += (labels ? Fonts.width(f, c.displayName) + 22 : 18) + 4;
+      }
+      int tx = this.wx + Math.max(8, (this.ww - 30 - total) / 2);
+      for (Category c : cats) {
+         int w = labels ? Fonts.width(f, c.displayName) + 22 : 18;
+         int[] b = {tx, this.wy + 6, w, 16};
+         this.tabBoxes.add(b);
+         boolean sel = c == selected;
+         boolean hov = this.in(b, mx, my);
+         if (sel) {
+            Draw.roundFill(g, b[0], b[1], b[2], b[3], r + 2, Theme.accent(0.28F));
+         } else if (hov) {
+            Draw.roundFill(g, b[0], b[1], b[2], b[3], r + 2, 0x14FFFFFF);
+         }
+         Fonts.text(g, f, c.icon, tx + 6, b[1] + 4, sel ? Theme.accentLight() : c.color, false);
+         if (labels) {
+            Fonts.text(g, f, c.displayName.toUpperCase(java.util.Locale.ROOT), tx + 17, b[1] + 4, sel ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+         }
+         tx += w + 4;
+      }
+      int[] sb = this.settingsBox();
+      boolean hs = this.in(sb, mx, my);
+      if (hs) {
+         Draw.roundFill(g, sb[0], sb[1], sb[2], sb[3], r + 2, 0x20FFFFFF);
+      }
+      Fonts.text(g, f, "⚙", sb[0] + 5, sb[1] + 4, hs ? Theme.accentLight() : VibeScreen.TEXT_DIM, false);
+      // Filter row.
+      this.filterBoxes.clear();
+      int fw = 0;
+      for (String s : FILTERS) {
+         fw += Fonts.width(f, s) + 16 + 6;
+      }
+      int fx = this.wx + (this.ww - fw) / 2;
+      for (int i = 0; i < FILTERS.length; i++) {
+         int w = Fonts.width(f, FILTERS[i]) + 16;
+         int[] b = {fx, this.wy + TOP_H + 3, w, 15};
+         this.filterBoxes.add(b);
+         boolean sel = i == filter;
+         if (sel || this.in(b, mx, my)) {
+            Draw.roundFill(g, b[0], b[1], b[2], b[3], r + 2, sel ? Theme.accent(0.20F) : 0x12FFFFFF);
+         }
+         Fonts.text(g, f, FILTERS[i], fx + 8, b[1] + 4, sel ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+         fx += w + 6;
+      }
+      // Module list.
+      g.enableScissor(this.wx + 2, this.listTop, this.wx + LIST_W + 2, this.listTop + this.listH);
+      int hov = this.rowAt(mx, my);
+      for (int i = 0; i < this.shown.size(); i++) {
+         Feature fe = this.shown.get(i);
+         int y = this.listTop + i * ROW_H - (int)Math.round(this.scroll);
+         if (y + ROW_H < this.listTop || y > this.listTop + this.listH) {
+            continue;
+         }
+         boolean on = fe.isEnabled();
+         if (fe == focused) {
+            Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, Theme.accent(0.18F));
+         } else if (i == hov) {
+            Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, 0x12FFFFFF);
+         } else if (on) {
+            g.fill(this.wx + 4, y, this.wx + LIST_W - 2, y + ROW_H - 1, Theme.accent(0.08F));
+         }
+         if (on) {
+            g.fill(this.wx + 4, y, this.wx + 6, y + ROW_H - 1, Theme.accent());
+         }
+         String name = Draw.title(fe.name);
+         while (name.length() > 1 && Fonts.width(f, name) > LIST_W - 26) {
+            name = name.substring(0, name.length() - 1);
+         }
+         Fonts.text(g, f, name, this.wx + 10, y + 4, on ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+         Fonts.text(g, f, "›", this.wx + LIST_W - 12, y + 4, LABEL, false);
+      }
+      if (this.shown.isEmpty()) {
+         Fonts.text(g, f, "No modules here", this.wx + 10, this.listTop + 4, LABEL, false);
+      }
+      g.disableScissor();
+      // Edit HUDs.
+      int[] eb = this.editBox();
+      boolean he = this.in(eb, mx, my);
+      g.fill(eb[0], eb[1] - 5, eb[0] + eb[2], eb[1] - 4, 0x18FFFFFF);
+      if (he) {
+         Draw.roundFill(g, eb[0], eb[1], eb[2], eb[3], r + 2, 0x16FFFFFF);
+      }
+      String edit = "+ Edit HUDs";
+      Fonts.text(g, f, edit, eb[0] + (eb[2] - Fonts.width(f, edit)) / 2, eb[1] + 4, he ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+      // Details.
+      int dx = this.wx + LIST_W + 16;
+      int dy = this.wy + TOP_H + SUB_H + 14;
+      int dw = this.ww - LIST_W - 32;
+      if (focused == null) {
+         String hint = "Right-click a module to view its settings";
+         Fonts.text(g, f, hint, dx + (dw - Fonts.width(f, hint)) / 2, this.wy + this.wh / 2 + 10, LABEL, false);
+         return;
+      }
+      Fonts.text(g, f, Draw.title(focused.name), dx, dy, 0xFFFFFFFF, true);
+      Fonts.text(g, f, focused.category.displayName, dx, dy + 12, VibeScreen.alpha(focused.category.color, 0.8F), false);
+      int ly = dy + 28;
+      for (String line : this.wrap(Draw.title(focused.description), dw, 2)) {
+         Fonts.text(g, f, line, dx, ly, VibeScreen.TEXT_DIM, false);
+         ly += 10;
+      }
+      int[] tb = this.toggleBox();
+      boolean on = focused.isEnabled();
+      boolean ht = this.in(tb, mx, my);
+      Draw.roundFill(g, tb[0], tb[1], tb[2], tb[3], r + 2, ht ? 0x22FFFFFF : 0x14FFFFFF);
+      Fonts.text(g, f, "Enabled", tb[0] + 7, tb[1] + 4, VibeScreen.TEXT, false);
+      int sx = tb[0] + tb[2] - 24;
+      Draw.roundFill(g, sx, tb[1] + 4, 16, 9, 4, on ? Theme.accent() : 0x33FFFFFF);
+      Draw.roundFill(g, on ? sx + 8 : sx + 1, tb[1] + 5, 7, 7, 3, 0xFFFFFFFF);
+      if (focused.createSettingsScreen(null) != null) {
+         int[] ob = this.openBox();
+         boolean ho = this.in(ob, mx, my);
+         Draw.roundFill(g, ob[0], ob[1], ob[2], ob[3], r + 2, ho ? Theme.accent(0.45F) : Theme.accent(0.25F));
+         String t = "Open settings  ›";
+         Fonts.text(g, f, t, ob[0] + (ob[2] - Fonts.width(f, t)) / 2, ob[1] + 4, 0xFFFFFFFF, false);
+      }
+   }
+
+   private List<String> wrap(String text, int width, int maxLines) {
+      List<String> out = new ArrayList<>();
+      String line = "";
+      for (String w : text.split(" ")) {
+         String next = line.isEmpty() ? w : line + " " + w;
+         if (Fonts.width(this.font, next) <= width) {
+            line = next;
+         } else {
+            out.add(line);
+            line = w;
+            if (out.size() == maxLines) {
+               return out;
+            }
+         }
+      }
+      if (!line.isEmpty() && out.size() < maxLines) {
+         out.add(line);
+      }
+      return out;
+   }
+
+   @Override
+   public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+      double mx = e.x();
+      double my = e.y();
+      if (super.mouseClicked(e, doubleClick)) {
+         return true;
+      }
+      for (int i = 0; i < this.tabBoxes.size(); i++) {
+         if (this.in(this.tabBoxes.get(i), mx, my)) {
+            selected = Category.values()[i];
+            this.scroll = 0.0;
+            this.refresh();
+            return true;
+         }
+      }
+      for (int i = 0; i < this.filterBoxes.size(); i++) {
+         if (this.in(this.filterBoxes.get(i), mx, my)) {
+            filter = i;
+            this.refresh();
+            return true;
+         }
+      }
+      if (this.in(this.settingsBox(), mx, my)) {
+         this.minecraft.gui.setScreen(new MenuSettingsScreen(this));
+         return true;
+      }
+      if (this.in(this.editBox(), mx, my)) {
+         this.minecraft.gui.setScreen(new com.vibeaddons.core.hud.HudEditorScreen(this));
+         return true;
+      }
+      int row = this.rowAt(mx, my);
+      if (row >= 0) {
+         Feature fe = this.shown.get(row);
+         if (e.button() == 1) {
+            focused = fe;
+         } else if (e.button() == 0) {
+            fe.setEnabled(!fe.isEnabled());
+            if (filter != 0) {
+               this.refresh();
+            }
+         }
+         return true;
+      }
+      if (focused != null) {
+         if (this.in(this.toggleBox(), mx, my)) {
+            focused.setEnabled(!focused.isEnabled());
+            this.refresh();
+            return true;
+         }
+         Screen s = focused.createSettingsScreen(this);
+         if (s != null && this.in(this.openBox(), mx, my)) {
+            this.minecraft.gui.setScreen(s);
+            return true;
+         }
+      }
+      return false;
+   }
+
+   @Override
+   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+      if (mx < this.wx + LIST_W) {
+         this.scroll = Math.max(0.0, Math.min(Math.max(0, this.shown.size() * ROW_H - this.listH), this.scroll - sy * ROW_H * 2));
+         return true;
+      }
+      return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public void onClose() {
+      this.minecraft.gui.setScreen(this.parent);
+   }
+}

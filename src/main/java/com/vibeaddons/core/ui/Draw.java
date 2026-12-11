@@ -78,7 +78,7 @@ public final class Draw {
    }
 
    private static boolean smooth() {
-      return Theme.get().smooth && Theme.get().style != Theme.PIXEL;
+      return Theme.get().smooth && Theme.styleDef().smooth();
    }
 
    /** Fills [a, b) on physical row yy, with partial-alpha end pixels for smooth edges. */
