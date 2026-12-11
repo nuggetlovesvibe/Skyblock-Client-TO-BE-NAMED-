@@ -26,7 +26,7 @@ import com.vibeaddons.VibeAddons;
 
 public final class Updater {
    /** Release folder in the repo: holds version.json and the current jar. */
-   private static final String BASE = "https://raw.githubusercontent.com/nuggetlovesvibe/Skyblock-Client-Vibe-Slop/main/vibe%20addons/";
+   private static final String BASE = "https://raw.githubusercontent.com/nuggetlovesvibe/Vibe-Addons/main/vibe%20addons/";
    private static volatile Updater.State state = Updater.State.IDLE;
    private static volatile String latestVersion = "";
    private static volatile String latestJar = "";
