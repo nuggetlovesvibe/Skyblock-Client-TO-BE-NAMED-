@@ -16,8 +16,12 @@ jobs:
       - run: chmod +x ./gradlew && ./gradlew compileJava || true
       - name: javap
         run: |
-          J=$(find ~/.gradle/caches .gradle -name 'minecraft-*.jar' 2>/dev/null | grep -v sources | xargs ls -S | head -1)
+          J=$HOME/.gradle/caches/fabric-loom/26.2/minecraft-client.jar; mkdir -p out; cp $J out/
           echo "JAR=$J"; find ~/.gradle/caches .gradle -name 'minecraft-*.jar' 2>/dev/null | head
           for c in net.minecraft.client.gui.Hud net.minecraft.client.gui.contextualbar.ExperienceBarRenderer net.minecraft.client.gui.contextualbar.ExperienceBar net.minecraft.client.renderer.ItemInHandRenderer net.minecraft.client.renderer.entity.layers.ItemInHandLayer net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer net.minecraft.client.renderer.entity.player.AvatarRenderer net.minecraft.client.renderer.entity.FishingHookRenderer net.minecraft.client.renderer.entity.state.FishingHookRenderState net.minecraft.client.renderer.entity.state.AvatarRenderState net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.player.LocalPlayer net.minecraft.client.multiplayer.chat.ChatListener net.minecraft.client.renderer.ShapeRenderer; do echo "===== $c"; javap -p -cp "$J" $c 2>&1 | grep -iE "extract|swing|attack|hasExperience|ItemInHand|Arm|renderItem|submit|lineOrigin|class|Overlay|id;|render" | head -60; done
           echo "===== hasExperience callers"; javap -c -p -cp "$J" net.minecraft.client.gui.Hud | grep -n "hasExperience\|Method.*extract" | head -40
           echo "===== swingArm/renderPlayerArm bytecode translate count"; javap -c -p -cp "$J" net.minecraft.client.renderer.ItemInHandRenderer | grep -nE "^  [a-z].*\(|translate|rotationDegrees|getAttackAnim|getItemSwapScale|pushPose|ItemStackRenderState.submit" | head -80
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mcjar
+          path: out/
