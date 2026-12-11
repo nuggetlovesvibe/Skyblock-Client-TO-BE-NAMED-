@@ -23,6 +23,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: build
         run: chmod +x ./gradlew && ./gradlew build
+      - name: TEMP dump classes
+        if: always()
+        run: |
+          J1=$(find ~/.gradle -name "minecraft-client*.jar" 2>/dev/null | grep -v sources | head -1)
+          unzip -l "$J1" | grep -iE "Lightmap" | head
+          for c in net.minecraft.client.renderer.LightmapRenderStateExtractor net.minecraft.client.renderer.Lightmap; do javap -p -c -cp "$J1" $c | grep -vE "^ +[0-9]+: (aload|iload|fload|dload|astore|istore|fstore|dstore|dup|pop|fconst|iconst|ldc|fmul|fadd|fsub|fdiv|i2f|f2i|goto|if|bipush|fcmp)" | head -400; done
+          for c in $(unzip -l "$J1" | grep -oE "net/minecraft/client/renderer/state/[A-Za-z/]*Light[A-Za-z$]*\.class" | sed 's/\.class//;s#/#.#g'); do javap -p -cp "$J1" "$c"; done
+          unzip -p "$J1" assets/minecraft/shaders/core/lightmap.fsh 2>/dev/null || unzip -l "$J1" | grep -i lightmap
+          unzip -p "$J1" $(unzip -l "$J1" | grep -oE "assets/minecraft/shaders/[a-z/_]*lightmap[a-z_]*\.fsh" | head -1)
       # Starts the real game headless and force-applies every mixin, so a wrong injection target fails the build
       # instead of crashing players on launch.
       - name: check mixins in game
