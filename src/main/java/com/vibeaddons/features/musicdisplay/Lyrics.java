@@ -20,6 +20,9 @@ import java.util.regex.Pattern;
 
 /** Lyrics from LRCLIB (lrclib.net, free, no key). Synced (timed) lyrics when available, plain text otherwise. */
 public final class Lyrics {
+   private static final Pattern WORD = Pattern.compile("\\S+");
+   private static final Pattern PAUSE_AFTER = Pattern.compile(".*[,;:.!?\u2014-]$");
+
    public enum State { NONE, LOADING, SYNCED, PLAIN, INSTRUMENTAL, NOT_FOUND, FAILED }
 
    /**
@@ -336,11 +339,11 @@ public final class Lyrics {
       // Estimate: each word takes time in proportion to its syllables, with a short pause after commas etc.
       List<Integer> starts = new ArrayList<>();
       List<Integer> weights = new ArrayList<>();
-      Matcher m = Pattern.compile("\\S+").matcher(text);
+      Matcher m = WORD.matcher(text);
       int total = 0;
       while (m.find()) {
          String word = m.group();
-         int wgt = syllables(word) * 2 + (word.matches(".*[,;:.!?\u2014-]$") ? 1 : 0);
+         int wgt = syllables(word) * 2 + (PAUSE_AFTER.matcher(word).matches() ? 1 : 0);
          starts.add(m.start());
          weights.add(wgt);
          total += wgt;

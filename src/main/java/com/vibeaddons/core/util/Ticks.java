@@ -17,8 +17,12 @@ public final class Ticks {
    public static void register() {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          tick++;
-         List<Runnable> run = new ArrayList<>();
+         List<Runnable> run;
          synchronized (DUE) {
+            if (DUE.isEmpty()) {
+               return;
+            }
+            run = new ArrayList<>();
             Iterator<long[]> d = DUE.iterator();
             Iterator<Runnable> t = TASKS.iterator();
             while (d.hasNext()) {

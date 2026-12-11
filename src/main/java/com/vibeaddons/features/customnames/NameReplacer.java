@@ -54,6 +54,16 @@ public final class NameReplacer {
       if (hit != null) {
          return hit == SAME ? seq : (FormattedCharSequence)hit;
       }
+      // Most text has no username in it: check with one cheap pass before collecting styles.
+      StringBuilder plain = new StringBuilder();
+      seq.accept((idx, style, cp) -> {
+         appendKey(plain, cp);
+         return true;
+      });
+      if (!mayMatch(plain)) {
+         store(seq, seq);
+         return seq;
+      }
       List<Integer> cps = new ArrayList<>();
       List<Style> styles = new ArrayList<>();
       seq.accept((idx, style, cp) -> {
@@ -88,6 +98,15 @@ public final class NameReplacer {
       }
       if (hit != null) {
          return hit == SAME ? c : (Component)hit;
+      }
+      StringBuilder plain = new StringBuilder();
+      c.visit((style, text) -> {
+         text.codePoints().forEach(cp -> appendKey(plain, cp));
+         return Optional.empty();
+      }, Style.EMPTY);
+      if (!mayMatch(plain)) {
+         store(c, c);
+         return c;
       }
       List<Integer> cps = new ArrayList<>();
       List<Style> styles = new ArrayList<>();
@@ -130,6 +149,17 @@ public final class NameReplacer {
       }
    }
 
+   /** One char per code point, so match positions line up with code point indices. */
+   private static void appendKey(StringBuilder sb, int cp) {
+      sb.append(Character.isBmpCodePoint(cp) ? (char)cp : '\uffff');
+   }
+
+   /** False when {@link #rewrite} would find nothing to replace in this text. */
+   private static boolean mayMatch(CharSequence text) {
+      Pattern p = pattern;
+      return p != null && text.length() > 0 && p.matcher(text).find();
+   }
+
    /** Replaces every username in place. Returns false if nothing matched. */
    private static boolean rewrite(List<Integer> cps, List<Style> styles) {
       Pattern p = pattern;
@@ -139,7 +169,7 @@ public final class NameReplacer {
       }
       StringBuilder sb = new StringBuilder(cps.size());
       for (int cp : cps) {
-         sb.append(Character.isBmpCodePoint(cp) ? (char)cp : '￿');
+         appendKey(sb, cp);
       }
       Matcher m = p.matcher(sb);
       if (!m.find()) {
