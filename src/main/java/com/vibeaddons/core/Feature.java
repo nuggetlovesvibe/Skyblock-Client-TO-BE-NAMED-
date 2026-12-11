@@ -21,6 +21,16 @@ public abstract class Feature {
       this.enabledByDefault = enabledByDefault;
    }
 
+   /** Glyph shown on the module's card in the menu. */
+   public String icon() {
+      return "◆";
+   }
+
+   /** ARGB colour of {@link #icon()}. */
+   public int iconColor() {
+      return 0xFFF6D6FA;
+   }
+
    /** Called once at client start, whether or not the feature is enabled. Register events, keys and commands here. */
    public abstract void init();
 

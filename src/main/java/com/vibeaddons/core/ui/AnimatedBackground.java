@@ -81,16 +81,17 @@ public final class AnimatedBackground {
       return s;
    }
 
-   static void draw(GuiGraphicsExtractor g, int width, int height) {
-      Worker w = worker;
-      if (w != null) {
-         w.upload();
+   /** Draws the animated galaxy stretched over a rectangle, then a darkening overlay on top. */
+   public static void drawIn(GuiGraphicsExtractor g, int x, int y, int w, int h, int overlay) {
+      Worker wk = worker;
+      if (wk != null) {
+         wk.upload();
       }
-      if (w != null && w.haveFrame) {
-         g.blit(RenderPipelines.GUI_TEXTURED, ID, 0, 0, 0.0F, 0.0F, width, height, W, H, W, H);
-         g.fill(0, 0, width, height, 0x40000000);
+      if (wk != null && wk.haveFrame) {
+         g.blit(RenderPipelines.GUI_TEXTURED, ID, x, y, 0.0F, 0.0F, w, h, W, H, W, H);
+         g.fill(x, y, x + w, y + h, overlay);
       } else {
-         g.fill(0, 0, width, height, VibeScreen.BG);
+         g.fill(x, y, x + w, y + h, 0xF0050A0C);
       }
    }
 

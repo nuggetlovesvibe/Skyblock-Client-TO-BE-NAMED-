@@ -113,11 +113,18 @@ public class GalaxyScreen extends VibeScreen {
       })) {
          this.haveFrame = true;
       }
+      super.drawScreenBackground(g);
+   }
+
+   /** Panels show the galaxy in the style being edited (live), instead of the random menu backdrop. */
+   @Override
+   protected void panelBackdrop(GuiGraphicsExtractor g, int x, int y, int w, int h) {
       if (this.haveFrame) {
-         g.blit(RenderPipelines.GUI_TEXTURED, BG_ID, 0, 0, 0.0F, 0.0F, this.width, this.height,
+         g.blit(RenderPipelines.GUI_TEXTURED, BG_ID, x, y, 0.0F, 0.0F, w, h,
             PreviewWorker.BG_W, PreviewWorker.BG_H, PreviewWorker.BG_W, PreviewWorker.BG_H);
+         g.fill(x, y, x + w, y + h, 0xB0000000);
       } else {
-         super.drawScreenBackground(g);
+         super.panelBackdrop(g, x, y, w, h);
       }
    }
 

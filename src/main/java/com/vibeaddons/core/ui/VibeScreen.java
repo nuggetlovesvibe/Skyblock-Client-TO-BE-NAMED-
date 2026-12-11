@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
  * with Reset/Done buttons at the bottom and an optional card on the right (e.g. a live preview).
  * Module settings screens extend this and add their rows in {@link #buildRows()}.
  */
-public abstract class VibeScreen extends Screen {
+public abstract class VibeScreen extends VibeBaseScreen {
    public static final int PANEL = 0xF0000000;
    public static final int BORDER = 0x40FFFFFF;
    public static final int ROW = 0xFF0C0C10;
@@ -61,7 +61,7 @@ public abstract class VibeScreen extends Screen {
    private double scroll;
 
    protected VibeScreen(String title, Screen parent) {
-      super(Component.literal(title));
+      super(Component.literal(title), parent);
       this.parent = parent;
    }
 
@@ -93,32 +93,14 @@ public abstract class VibeScreen extends Screen {
       return false;
    }
 
-   /** Default: the shared animated galaxy backdrop (random look per menu opening). */
+   /** Behind the panels: a light tint so the game stays visible around the window. */
    protected void drawScreenBackground(GuiGraphicsExtractor g) {
-      AnimatedBackground.draw(g, this.width, this.height);
+      g.fill(0, 0, this.width, this.height, 0x50000000);
    }
 
-   private boolean bgAcquired;
-
-   @Override
-   public void added() {
-      super.added();
-      if (!(this.parent instanceof VibeScreen)) {
-         AnimatedBackground.reroll();
-      }
-      if (!this.bgAcquired) {
-         this.bgAcquired = true;
-         AnimatedBackground.acquire();
-      }
-   }
-
-   @Override
-   public void removed() {
-      if (this.bgAcquired) {
-         this.bgAcquired = false;
-         AnimatedBackground.release();
-      }
-      super.removed();
+   /** Fills a panel's area. Default: the shared animated galaxy, darkened. */
+   protected void panelBackdrop(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      AnimatedBackground.drawIn(g, x, y, w, h, 0xC8000000);
    }
 
    @Override
@@ -210,8 +192,8 @@ public abstract class VibeScreen extends Screen {
          }
       }
 
-      Draw.roundFill(g, this.px, this.py, PANEL_W, this.panelH, 6, PANEL);
-      Draw.roundOutline(g, this.px, this.py, PANEL_W, this.panelH, 6, BORDER);
+      this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
+      Draw.roundOutline(g, this.px, this.py, PANEL_W, this.panelH, 3, BORDER);
       g.text(this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
       String hint = this.headerHint();
       g.text(this.font, hint, this.px + PANEL_W - PAD - 1 - this.font.width(hint), this.py + PAD, TEXT_DIM, false);
@@ -240,8 +222,8 @@ public abstract class VibeScreen extends Screen {
 
       int card = this.cardWidth();
       if (card > 0) {
-         Draw.roundFill(g, this.cardX, this.py, card, this.panelH, 6, PANEL);
-         Draw.roundOutline(g, this.cardX, this.py, card, this.panelH, 6, BORDER);
+         this.panelBackdrop(g, this.cardX, this.py, card, this.panelH);
+         Draw.roundOutline(g, this.cardX, this.py, card, this.panelH, 3, BORDER);
          this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);
       }
 
