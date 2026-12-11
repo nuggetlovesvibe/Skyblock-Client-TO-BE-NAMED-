@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "skyblockclient",
+	"version": "${version}",
+	"name": "Skyblock Client",
+	"description": "All-in-one Hypixel Skyblock client mod. Type /sbc for features.",
+	"authors": ["nug"],
+	"license": "CC0-1.0",
+	"icon": "assets/skyblockclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.skyblockclient.SkyblockClient"]
+	},
+	"mixins": [
+		{ "config": "skyblockclient.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"breaks": {
+		"galaxyhand": "*"
+	}
+}

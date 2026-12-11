@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "com.skyblockclient.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"galaxyhand.GameRendererMixin",
+		"galaxyhand.ItemInHandLayerMixin",
+		"galaxyhand.ItemInHandRendererMixin",
+		"galaxyhand.OverlayTextureAccessor",
+		"galaxyhand.ShaderManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
