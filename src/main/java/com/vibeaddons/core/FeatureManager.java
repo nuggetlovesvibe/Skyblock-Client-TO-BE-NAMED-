@@ -12,6 +12,7 @@ public final class FeatureManager {
    }
 
    public static void register(Feature feature) {
+      BY_CATEGORY.clear();
       if (byId(feature.id).isPresent()) {
          throw new IllegalStateException("Duplicate feature id: " + feature.id);
       }
@@ -28,8 +29,16 @@ public final class FeatureManager {
       return Collections.unmodifiableList(FEATURES);
    }
 
+   private static final java.util.Map<Category, List<Feature>> BY_CATEGORY = new java.util.EnumMap<>(Category.class);
+
+   /** Modules in a category (ALL = every module). Cached; the menu asks for these every frame. */
    public static List<Feature> in(Category category) {
-      return FEATURES.stream().filter(f -> f.category == category).toList();
+      List<Feature> l = BY_CATEGORY.get(category);
+      if (l == null || (category == Category.ALL && l.size() != FEATURES.size())) {
+         l = category == Category.ALL ? List.copyOf(FEATURES) : FEATURES.stream().filter(f -> f.category == category).toList();
+         BY_CATEGORY.put(category, l);
+      }
+      return l;
    }
 
    public static Optional<Feature> byId(String id) {

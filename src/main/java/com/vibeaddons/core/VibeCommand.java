@@ -75,7 +75,7 @@ public final class VibeCommand {
       src.sendFeedback(t("§d" + VibeAddons.NAME + " §7V" + VibeAddons.version()));
       for (Category c : Category.values()) {
          var features = FeatureManager.in(c);
-         if (features.isEmpty()) {
+         if (features.isEmpty() || c == Category.ALL) {
             continue;
          }
          src.sendFeedback(t("§5" + c.displayName));

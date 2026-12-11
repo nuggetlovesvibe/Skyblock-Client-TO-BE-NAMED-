@@ -52,38 +52,42 @@ public final class Draw {
       return (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
    }
 
-   /** Physical pixels per GUI pixel. */
+   /** Sub-pixel sampling for smooth edges: physical pixels per GUI pixel, capped at 2 to keep the quad count low. */
    private static float scale() {
       try {
-         return Math.max(1.0F, (float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale());
+         return Math.max(1.0F, Math.min(2.0F, (float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()));
       } catch (Throwable t) {
          return 1.0F;
       }
    }
 
    private static boolean smooth() {
-      return Theme.get().smooth;
+      return Theme.get().smooth && Theme.get().style != Theme.PIXEL;
    }
 
    /** Fills [a, b) on physical row yy, with partial-alpha end pixels for smooth edges. */
    private static void span(GuiGraphicsExtractor g, float a, float b, int yy, int color) {
+      span(g, a, b, yy, 1, color);
+   }
+
+   private static void span(GuiGraphicsExtractor g, float a, float b, int yy, int hh, int color) {
       if (b - a <= 0.01F) {
          return;
       }
       int ia = (int)Math.ceil(a);
       int ib = (int)Math.floor(b);
       if (ia > ib) {
-         g.fill(ib, yy, ib + 1, yy + 1, VibeScreen.alpha(color, b - a));
+         g.fill(ib, yy, ib + 1, yy + hh, VibeScreen.alpha(color, b - a));
          return;
       }
       if (ib > ia) {
-         g.fill(ia, yy, ib, yy + 1, color);
+         g.fill(ia, yy, ib, yy + hh, color);
       }
       if (ia - a > 0.01F) {
-         g.fill(ia - 1, yy, ia, yy + 1, VibeScreen.alpha(color, ia - a));
+         g.fill(ia - 1, yy, ia, yy + hh, VibeScreen.alpha(color, ia - a));
       }
       if (b - ib > 0.01F) {
-         g.fill(ib, yy, ib + 1, yy + 1, VibeScreen.alpha(color, b - ib));
+         g.fill(ib, yy, ib + 1, yy + hh, VibeScreen.alpha(color, b - ib));
       }
    }
 
@@ -128,6 +132,26 @@ public final class Draw {
       int band = (int)Math.ceil(R);
       g.pose().pushMatrix();
       g.pose().scale(1.0F / s, 1.0F / s);
+      if (top == bottom) {
+         // Solid colour: merge runs of rows whose edge is (nearly) the same into one quad each.
+         int lim = Math.min(band, H / 2);
+         int j = 0;
+         while (j < lim) {
+            float e = Math.round(edge(R, j + 0.5F) * 4.0F) / 4.0F;
+            int n = 1;
+            while (j + n < lim && Math.round(edge(R, j + n + 0.5F) * 4.0F) / 4.0F == e) {
+               n++;
+            }
+            span(g, X + e, X + W - e, Y + j, n, top);
+            span(g, X + e, X + W - e, Y + H - j - n, n, top);
+            j += n;
+         }
+         if (H - 2 * lim > 0) {
+            g.fill(X, Y + lim, X + W, Y + H - lim, top);
+         }
+         g.pose().popMatrix();
+         return;
+      }
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
          float e = edge(R, j + 0.5F);
          int ct = Theme.mix(top, bottom, (float)j / Math.max(1, H - 1));

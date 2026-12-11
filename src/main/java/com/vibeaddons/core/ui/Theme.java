@@ -9,10 +9,15 @@ public final class Theme {
    public static final int GLASS = 0;
    public static final int GRADIENT = 1;
    public static final int GALAXY = 2;
+   public static final String[] STYLES = {"Modern", "Bubble", "Pixel"};
+   public static final int MODERN = 0;
+   public static final int BUBBLE = 1;
+   public static final int PIXEL = 2;
 
    /** Saved fields. */
    public static final class Config {
       public int accent = 17;
+      public int style = MODERN;
       public int background = GLASS;
       public int opacity = 92;
       public int radius = 6;
@@ -56,7 +61,14 @@ public final class Theme {
       return mix(accent(), 0xFFFFFFFF, 0.55F);
    }
 
+   public static int style() {
+      return get().style;
+   }
+
    public static int radius() {
+      if (get().style == PIXEL) {
+         return Math.min(2, get().radius);
+      }
       return Math.max(0, Math.min(12, get().radius));
    }
 

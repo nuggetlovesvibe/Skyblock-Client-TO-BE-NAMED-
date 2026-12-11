@@ -20,12 +20,27 @@ public final class Palette {
    };
    public static final int COUNT = NAMES.length;
    public static final int CHROMA = COUNT - 1;
+   /** Values with this bit set are a custom colour (wheel / hex): the low 24 bits are the RGB. */
+   public static final int CUSTOM = 0x40000000;
 
    private Palette() {
    }
 
    public static int clamp(int i) {
-      return Math.max(0, Math.min(COUNT - 1, i));
+      return isCustom(i) ? i : Math.max(0, Math.min(COUNT - 1, i));
+   }
+
+   public static boolean isCustom(int i) {
+      return (i & CUSTOM) != 0;
+   }
+
+   /** Stored value for a custom RGB colour. */
+   public static int custom(int rgb) {
+      return CUSTOM | rgb & 0xFFFFFF;
+   }
+
+   public static String hex(int rgb) {
+      return String.format("#%06X", rgb & 0xFFFFFF);
    }
 
    public static boolean isChroma(int i) {
@@ -33,7 +48,7 @@ public final class Palette {
    }
 
    public static String name(int i) {
-      return NAMES[clamp(i)];
+      return isCustom(i) ? hex(i) : NAMES[clamp(i)];
    }
 
    /** Opaque ARGB. Chroma cycles through the rainbow over time. */
@@ -51,6 +66,9 @@ public final class Palette {
    }
 
    public static int rgb(int i, float offset) {
+      if (isCustom(i)) {
+         return i & 0xFFFFFF;
+      }
       i = clamp(i);
       if (i != CHROMA) {
          return RGB[i];
