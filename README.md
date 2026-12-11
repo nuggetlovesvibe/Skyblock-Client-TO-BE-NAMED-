@@ -1,4 +1,4 @@
-# Vibe Addons (to be named)
+# Vibe Addons
 
 All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabric API.
 
