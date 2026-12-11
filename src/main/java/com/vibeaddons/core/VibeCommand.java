@@ -18,9 +18,20 @@ public final class VibeCommand {
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
          ClientCommands.literal("vibe")
             .executes(ctx -> {
+               if (!License.allowed()) {
+                  return keyHelp(ctx.getSource());
+               }
                VibeAddons.requestOpenMenu();
                return 1;
             })
+            .then(ClientCommands.literal("key")
+               .executes(ctx -> keyHelp(ctx.getSource()))
+               .then(ClientCommands.argument("key", StringArgumentType.greedyString())
+                  .executes(ctx -> {
+                     License.setKey(StringArgumentType.getString(ctx, "key"));
+                     ctx.getSource().sendFeedback(Component.literal("§7Checking key..."));
+                     return 1;
+                  })))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("toggle")
@@ -30,6 +41,21 @@ public final class VibeCommand {
                      return b.buildFuture();
                   })
                   .executes(ctx -> toggle(ctx.getSource(), StringArgumentType.getString(ctx, "feature")))))));
+   }
+
+   private static int keyHelp(FabricClientCommandSource src) {
+      String st = switch (License.state()) {
+         case VALID -> "§aActive";
+         case CHECKING -> "§7Checking...";
+         case NO_KEY -> "§cNo key entered";
+         case OFFLINE -> License.allowed() ? "§eLicense server offline, still unlocked" : "§cCan't reach the license server";
+         case INVALID -> "§cRejected: " + License.reason();
+      };
+      src.sendFeedback(Component.literal("§dVibe Addons license: " + st));
+      if (!License.allowed()) {
+         src.sendFeedback(Component.literal("§7Type §f/vibe key <your key> §7to unlock the mod."));
+      }
+      return 1;
    }
 
    private static int list(FabricClientCommandSource src) {

@@ -40,7 +40,7 @@ public abstract class Feature {
    }
 
    public boolean isEnabled() {
-      return FeatureConfig.get().isEnabled(this.id, this.enabledByDefault);
+      return License.allowed() && FeatureConfig.get().isEnabled(this.id, this.enabledByDefault);
    }
 
    public void setEnabled(boolean enabled) {

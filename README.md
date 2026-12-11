@@ -13,6 +13,9 @@ The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When 
 
 To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds the jar, puts it in `vibe addons/` and updates `version.json`.
 
+## License keys
+The whole mod needs a license key. Make keys on the Vibe dashboard (License keys box), then in game type `/vibe key <key>`. A key locks to the first Minecraft account that uses it (Unbind on the dashboard frees it). The mod rechecks every 30 minutes and keeps working for 72 hours if the license server can't be reached. `/vibe key` shows the current status.
+
 ## Commands
 - `/vibe` (or Right Shift) opens the menu. Pick a category on the left (Skills, Dungeons, Mining, Foraging, Farming, Combat, Slayers, Visual, Misc; each shows on/total). Click a module card to turn it on or off (lit cards are on), click its gear or right-click it for settings. Search looks across every category.
 - **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset.
