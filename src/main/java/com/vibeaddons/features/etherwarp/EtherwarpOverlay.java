@@ -69,7 +69,7 @@ public final class EtherwarpOverlay extends Feature {
    private static int[] flags;
 
    private EtherwarpOverlay() {
-      super("etherwarp", "Etherwarp Overlay", "Shows where your Etherwarp will land and whether it will work", Category.UTILITY, false);
+      super("etherwarp", "Etherwarp Overlay", "Shows where your Etherwarp will land and whether it will work", Category.COMBAT, false);
    }
 
    @Override

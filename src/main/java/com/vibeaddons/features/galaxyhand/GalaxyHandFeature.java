@@ -22,7 +22,7 @@ public final class GalaxyHandFeature extends Feature {
    private KeyMapping menuKey;
 
    private GalaxyHandFeature() {
-      super("galaxyhand", "Galaxy Hand", "Animated galaxy texture on your hand and held items", Category.COSMETIC, true);
+      super("galaxyhand", "Galaxy Hand", "Animated galaxy texture on your hand and held items", Category.VISUAL, true);
    }
 
    @Override

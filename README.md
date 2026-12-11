@@ -14,26 +14,28 @@ The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When 
 To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds the jar, puts it in `vibe addons/` and updates `version.json`.
 
 ## Commands
-- `/vibe` (or Right Shift) opens the menu: every module, grouped by category. Click a module for its settings, click its box to turn it on or off.
+- `/vibe` (or Right Shift) opens the menu. Pick a category on the left (Skills, Dungeons, Mining, Foraging, Farming, Combat, Slayers, Visual, Misc; each shows on/total). Click a module card to turn it on or off (lit cards are on), click its gear or right-click it for settings. Search looks across every category.
 - **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset.
 - `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe update` checks for and installs updates.
 
 ## Features
 | Feature | Category | What it does |
 |---|---|---|
-| Galaxy Hand (`galaxyhand`) | Cosmetic | Animated galaxy texture on your hand and held items. `/galaxy` for settings. |
+| Galaxy Hand (`galaxyhand`) | Visual | Animated galaxy texture on your hand and held items. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. Port of SkyHanni's Tunnel Maps (Thunderblade73 and the SkyHanni contributors), LGPL-2.1: see `features/tunnelmaps/LICENSE-LGPL-2.1.txt`. |
 | Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. Port of quoi! by jcnlk, GPL-3.0: see `features/renderoptimiser/LICENSE-GPL-3.0.txt`. |
 | Item Animations (`itemanimations`) | Visual | Move, rotate and scale your held item, change swing speed, swing in place, no re-equip animation, optional third person. Port of quoi!'s Item Animations (Kyleen, jcnlk), GPL-3.0. |
 | Player Display (`playerdisplay`) | Visual | Hide armor/food/hearts/XP and Hypixel's action bar stats, and show health, mana, overflow mana, defense, vitality, effective health and speed as movable HUDs (Edit GUI). Port of Odin (odtheking), BSD-3-Clause. |
-| Chat Commands (`chatcommands`) | Chat | Answers `!` commands in party, guild, private and co-op chat: `!warp`, `!kick`, `!pt`, `!cf`, `!8ball`, `!dice`, `!coords`, `!tps`, `!ping`, `!f7`/`!m7`/`!t5` queue, `!dt` and more. Optional chat emotes. Port of Odin (odtheking), BSD-3-Clause. |
-| Command Keybinds (`commandkeybinds`) | Utility | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
-| Etherwarp Overlay (`etherwarp`) | Utility | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
+| Chat Commands (`chatcommands`) | Misc | Answers `!` commands in party, guild, private and co-op chat: `!warp`, `!kick`, `!pt`, `!cf`, `!8ball`, `!dice`, `!coords`, `!tps`, `!ping`, `!f7`/`!m7`/`!t5` queue, `!dt` and more. Optional chat emotes. Port of Odin (odtheking), BSD-3-Clause. |
+| Command Keybinds (`commandkeybinds`) | Misc | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
+| Etherwarp Overlay (`etherwarp`) | Combat | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
 | Corpse ESP (`corpseesp`) | Mining | Glows Lapis, Tungsten, Umber and Vanguard corpses in Glacite Mineshafts through walls, with per-type colors and a name and distance label. |
-| Slot Binding (`slotbinding`) | Utility | Press the bind key (R) on an inventory slot and a hotbar slot to link them, then shift-click either to swap. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Slot Binding (`slotbinding`) | Misc | Press the bind key (R) on an inventory slot and a hotbar slot to link them, then shift-click either to swap. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Item Rarity (`itemrarity`) | Visual | Draws each item's rarity color behind its slot in menus and on the hotbar (filled, outline or circle). Port of NoammAddons (Noamm9), CC0-1.0. |
-| Protect Item (`protectitem`) | Utility | Blocks dropping, selling or salvaging protected items. Protect with `/protectitem` or the key (L) while hovering; starred and recombobulated items can be protected automatically. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Protect Item (`protectitem`) | Misc | Blocks dropping, selling or salvaging protected items. Protect with `/protectitem` or the key (L) while hovering; starred and recombobulated items can be protected automatically. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. |
+| Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
