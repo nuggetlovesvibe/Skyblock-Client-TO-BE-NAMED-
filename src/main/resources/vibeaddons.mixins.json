@@ -25,7 +25,12 @@
 		"itemanimations.LocalPlayerMixin",
 		"itemanimations.PlayerItemInHandLayerMixin",
 		"playerdisplay.ExperienceBarMixin",
-		"playerdisplay.HudMixin"
+		"playerdisplay.HudMixin",
+		"corpseesp.CorpseRenderMixin",
+		"corpseesp.CorpseGlowingMixin",
+		"corpseesp.CorpseTeamColorMixin",
+		"corpseesp.CorpseNameTagMixin",
+		"corpseesp.CorpseLabelBackgroundMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

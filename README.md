@@ -29,6 +29,7 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 | Chat Commands (`chatcommands`) | Chat | Answers `!` commands in party, guild, private and co-op chat: `!warp`, `!kick`, `!pt`, `!cf`, `!8ball`, `!dice`, `!coords`, `!tps`, `!ping`, `!f7`/`!m7`/`!t5` queue, `!dt` and more. Optional chat emotes. Port of Odin (odtheking), BSD-3-Clause. |
 | Command Keybinds (`commandkeybinds`) | Utility | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
 | Etherwarp Overlay (`etherwarp`) | Utility | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
+| Corpse ESP (`corpseesp`) | Mining | Glows Lapis, Tungsten, Umber and Vanguard corpses in Glacite Mineshafts through walls, with per-type colors and a name and distance label. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
