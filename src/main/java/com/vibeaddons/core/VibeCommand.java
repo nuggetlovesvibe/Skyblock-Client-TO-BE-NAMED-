@@ -32,6 +32,19 @@ public final class VibeCommand {
                      ctx.getSource().sendFeedback(Component.literal("§7Checking key..."));
                      return 1;
                   })))
+            .then(ClientCommands.literal("cape")
+               .executes(ctx -> {
+                  ctx.getSource().sendFeedback(Component.literal("§dCape: §f/vibe cape <link> §7(image or GIF from Discord, Giphy, Tenor, Imgur...) or §f/vibe cape off"));
+                  return 1;
+               })
+               .then(ClientCommands.argument("link", StringArgumentType.greedyString())
+                  .executes(ctx -> {
+                     if (!License.allowed()) {
+                        return keyHelp(ctx.getSource());
+                     }
+                     com.vibeaddons.features.cape.CapeFeature.INSTANCE.setCape(StringArgumentType.getString(ctx, "link"));
+                     return 1;
+                  })))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("toggle")

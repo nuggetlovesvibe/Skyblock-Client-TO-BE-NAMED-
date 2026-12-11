@@ -48,6 +48,11 @@ public final class License {
       return (s == State.OFFLINE || s == State.CHECKING) && !key.isEmpty() && System.currentTimeMillis() / 1000L - lastValid < GRACE_S;
    }
 
+   /** The saved key ("" if none). Used by modules that prove account ownership to the Vibe API. */
+   public static String key() {
+      return key;
+   }
+
    public static State state() {
       return state;
    }
