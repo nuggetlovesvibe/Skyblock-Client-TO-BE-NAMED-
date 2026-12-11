@@ -3,13 +3,14 @@
 	"id": "vibeaddons",
 	"version": "${version}",
 	"name": "Vibe Addons",
-	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1).",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), and Render Optimiser (port of quoi! by jcnlk, GPL-3.0).",
 	"authors": [
 		"nug"
 	],
 	"license": [
 		"CC0-1.0",
-		"LGPL-2.1"
+		"LGPL-2.1",
+		"GPL-3.0"
 	],
 	"icon": "assets/vibeaddons/icon.png",
 	"environment": "client",
@@ -37,6 +38,7 @@
 	"accessWidener": "vibeaddons.classtweaker",
 	"contributors": [
 		"Thunderblade73 (Tunnel Maps original)",
-		"SkyHanni contributors"
+		"SkyHanni contributors",
+		"jcnlk (quoi!, Render Optimiser original)"
 	]
 }

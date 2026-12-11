@@ -7,7 +7,17 @@
 		"galaxyhand.ItemInHandLayerMixin",
 		"galaxyhand.ItemInHandRendererMixin",
 		"galaxyhand.OverlayTextureAccessor",
-		"galaxyhand.ShaderManagerMixin"
+		"galaxyhand.ShaderManagerMixin",
+		"renderoptimiser.ClientLevelParticlesMixin",
+		"renderoptimiser.EntityRendererMixin",
+		"renderoptimiser.FogRendererMixin",
+		"renderoptimiser.GuiTextShadowMixin",
+		"renderoptimiser.LightmapMixin",
+		"renderoptimiser.LivingEntityPotionMixin",
+		"renderoptimiser.PacketProcessorMixin",
+		"renderoptimiser.PreparedTextBuilderMixin",
+		"renderoptimiser.ScreenContainerDimMixin",
+		"renderoptimiser.ScreenEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
