@@ -54,13 +54,13 @@ public final class Lyrics {
       }
    }
 
-   public static final String DOTS = "\u2022 \u2022 \u2022";
+   public static final String DOTS = "\u266A \u266A \u266A";
    /** Enhanced-LRC word timestamp, e.g. {@code <00:12.34>}. */
    private static final Pattern WORD_STAMP = Pattern.compile("<(\\d+):(\\d+(?:[.:]\\d+)?)>");
    private static final Pattern VOWELS = Pattern.compile("(?i)[aeiouy\u00e0-\u00ff]+");
    /** Rough singing pace: ms per syllable. */
    private static final long MS_PER_SYLLABLE = 240L;
-   /** Gaps longer than this after a line is sung get a "• • •" instrumental line. */
+   /** Gaps longer than this after a line is sung get a "♪ ♪ ♪" instrumental line. */
    private static final long BREAK_MIN = 5000L;
 
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
