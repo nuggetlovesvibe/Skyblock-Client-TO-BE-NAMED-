@@ -37,7 +37,9 @@
 		"itemrarity.HudSlotMixin",
 		"darkmode.HudDarkModeMixin",
 		"protectitem.KeyboardHandlerMixin",
-		"playeresp.PlayerEspMixin"
+		"playeresp.PlayerEspMixin",
+		"customnames.GuiTextNamesMixin",
+		"customnames.NameTagNamesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
