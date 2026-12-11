@@ -30,6 +30,10 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 | Command Keybinds (`commandkeybinds`) | Utility | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
 | Etherwarp Overlay (`etherwarp`) | Utility | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
 | Corpse ESP (`corpseesp`) | Mining | Glows Lapis, Tungsten, Umber and Vanguard corpses in Glacite Mineshafts through walls, with per-type colors and a name and distance label. |
+| Slot Binding (`slotbinding`) | Utility | Press the bind key (R) on an inventory slot and a hotbar slot to link them, then shift-click either to swap. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Item Rarity (`itemrarity`) | Visual | Draws each item's rarity color behind its slot in menus and on the hotbar (filled, outline or circle). Port of NoammAddons (Noamm9), CC0-1.0. |
+| Protect Item (`protectitem`) | Utility | Blocks dropping, selling or salvaging protected items. Protect with `/protectitem` or the key (L) while hovering; starred and recombobulated items can be protected automatically. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. Port of NoammAddons (Noamm9), CC0-1.0. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
