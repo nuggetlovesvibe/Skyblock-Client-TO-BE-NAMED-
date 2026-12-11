@@ -36,6 +36,7 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 | Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
+| Custom Names (`customnames`) | Visual | Names set on the Vibe dashboard (colours, `&#hex`, 2–3 colour gradients, styles) replace usernames in chat, tab, scoreboard, menus and above heads for everyone using the mod. Refreshes every 5 minutes. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
