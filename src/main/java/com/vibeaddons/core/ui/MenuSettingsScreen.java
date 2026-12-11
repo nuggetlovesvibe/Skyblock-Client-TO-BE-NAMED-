@@ -28,6 +28,10 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Toggle("Animations", () -> c.animations, v -> c.animations = v));
       this.rows.add(new Toggle("Show module descriptions", () -> c.descriptions, v -> c.descriptions = v));
       this.rows.add(new Toggle("Show on/total counts", () -> c.categoryCounts, v -> c.categoryCounts = v));
+      var cc = com.vibeaddons.features.chatcopier.ChatCopier.get();
+      this.rows.add(new Header("Chat Copier"));
+      this.rows.add(new Dropdown("Copy with", com.vibeaddons.features.chatcopier.ChatCopier.BUTTONS, () -> cc.button, v -> cc.button = v));
+      this.rows.add(new Dropdown("Hold key", com.vibeaddons.features.chatcopier.ChatCopier.MODIFIERS, () -> cc.modifier, v -> cc.modifier = v));
    }
 
    @Override
@@ -85,6 +89,7 @@ public class MenuSettingsScreen extends VibeScreen {
    @Override
    protected void save() {
       Theme.save();
+      com.vibeaddons.features.chatcopier.ChatCopier.save();
    }
 
    /** Back to the menu, rebuilt in case the layout changed. */
