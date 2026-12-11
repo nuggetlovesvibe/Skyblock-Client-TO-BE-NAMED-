@@ -50,6 +50,7 @@ public final class RenderOptimiser extends Feature {
    @Override
    public void init() {
       RenderOptimiserConfig.get();
+      com.vibeaddons.core.util.PacketHooks.register(RenderOptimiser::cancelPacket);
    }
 
    @Override

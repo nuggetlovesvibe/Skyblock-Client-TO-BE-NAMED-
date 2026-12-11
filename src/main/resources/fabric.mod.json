@@ -3,14 +3,15 @@
 	"id": "vibeaddons",
 	"version": "${version}",
 	"name": "Vibe Addons",
-	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), and Render Optimiser (port of quoi! by jcnlk, GPL-3.0).",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), Render Optimiser and Item Animations (ports from quoi! by jcnlk, GPL-3.0), and Player Display, Chat Commands, Command Keybinds and Etherwarp Overlay (ports from Odin by odtheking, BSD-3-Clause).",
 	"authors": [
 		"nug"
 	],
 	"license": [
 		"CC0-1.0",
 		"LGPL-2.1",
-		"GPL-3.0"
+		"GPL-3.0",
+		"BSD-3-Clause"
 	],
 	"icon": "assets/vibeaddons/icon.png",
 	"environment": "client",
@@ -39,6 +40,9 @@
 	"contributors": [
 		"Thunderblade73 (Tunnel Maps original)",
 		"SkyHanni contributors",
-		"jcnlk (quoi!, Render Optimiser original)"
+		"jcnlk (quoi!: Render Optimiser, Item Animations)",
+		"Kyleen (quoi! Item Animations)",
+		"odtheking and the Odin contributors (Player Display, Chat Commands, Command Keybinds, Etherwarp)",
+		"Bloom (Etherwarp voxel traversal)"
 	]
 }

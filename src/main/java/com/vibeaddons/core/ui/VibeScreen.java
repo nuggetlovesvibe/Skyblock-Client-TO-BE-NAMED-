@@ -93,6 +93,11 @@ public abstract class VibeScreen extends VibeBaseScreen {
       return false;
    }
 
+   /** Rebuilds the rows, e.g. after Reset swapped out the objects they point at. */
+   protected void rebuild() {
+      this.init();
+   }
+
    /** Behind the panels: a light tint so the game stays visible around the window. */
    protected void drawScreenBackground(GuiGraphicsExtractor g) {
       g.fill(0, 0, this.width, this.height, 0x50000000);
@@ -238,10 +243,30 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
    }
 
+   /** Keybind row waiting for a key, or null. */
+   protected Keybind listening;
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.listening != null) {
+         Keybind k = this.listening;
+         this.listening = null;
+         k.bind(e.key() == 256 ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(e.key()));
+         return true;
+      }
+      return super.keyPressed(e);
+   }
+
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
+      if (this.listening != null && e.button() > 1) {
+         Keybind k = this.listening;
+         this.listening = null;
+         k.bind(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.button()));
+         return true;
+      }
       if (this.openDropdown != null) {
          Dropdown d = this.openDropdown;
          boolean handled = d.clickList(mx, my) || d.contains(mx, my);
@@ -476,6 +501,40 @@ public abstract class VibeScreen extends VibeBaseScreen {
             int off = (inner - size) / 2;
             Draw.roundFill(g, bx + 2 + off, by + 2 + off, size, size, 1, alpha(0xFFF4EEFA, Math.min(1.0F, this.fillAnim * 1.5F)));
          }
+      }
+   }
+
+   /** Row that rebinds a key mapping. Click, then press a key (Esc clears it). */
+   public class Keybind extends Row {
+      final net.minecraft.client.KeyMapping mapping;
+
+      public Keybind(String label, net.minecraft.client.KeyMapping mapping) {
+         super(label);
+         this.mapping = mapping;
+      }
+
+      @Override
+      protected String value() {
+         if (VibeScreen.this.listening == this) {
+            return "> Press A Key <";
+         }
+         return this.mapping.getTranslatedKeyMessage().getString();
+      }
+
+      @Override
+      protected boolean enabled() {
+         return VibeScreen.this.listening == this;
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         VibeScreen.this.listening = VibeScreen.this.listening == this ? null : this;
+      }
+
+      void bind(com.mojang.blaze3d.platform.InputConstants.Key key) {
+         this.mapping.setKey(key);
+         net.minecraft.client.KeyMapping.resetMapping();
+         VibeScreen.this.minecraft.options.save();
       }
    }
 

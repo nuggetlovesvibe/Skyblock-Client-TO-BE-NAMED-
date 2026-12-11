@@ -4,6 +4,11 @@ import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.VibeCommand;
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
 import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
+import com.vibeaddons.features.itemanimations.ItemAnimations;
+import com.vibeaddons.features.playerdisplay.PlayerDisplay;
+import com.vibeaddons.features.chatcommands.ChatCommands;
+import com.vibeaddons.features.commandkeybinds.CommandKeybinds;
+import com.vibeaddons.features.etherwarp.EtherwarpOverlay;
 import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -46,10 +51,28 @@ public final class VibeAddons implements ClientModInitializer {
 
    @Override
    public void onInitializeClient() {
+      if ("1".equals(System.getenv("VIBE_MIXIN_AUDIT"))) {
+         // CI only: force every mixin target to load so a bad injection shows up before release.
+         try {
+            org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+            System.out.println("VIBE_AUDIT_OK");
+         } catch (Throwable t) {
+            System.out.println("VIBE_AUDIT_FAIL");
+            t.printStackTrace(System.out);
+         }
+         Runtime.getRuntime().halt(0);
+      }
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
+      FeatureManager.register(ItemAnimations.INSTANCE);
+      FeatureManager.register(PlayerDisplay.INSTANCE);
+      FeatureManager.register(ChatCommands.INSTANCE);
+      FeatureManager.register(CommandKeybinds.INSTANCE);
+      FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      com.vibeaddons.core.util.Ticks.register();
+      com.vibeaddons.core.util.ServerStats.register();
 
       FeatureManager.init();
       VibeCommand.register();

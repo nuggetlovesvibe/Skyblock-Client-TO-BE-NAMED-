@@ -14,10 +14,18 @@
 		"renderoptimiser.GuiTextShadowMixin",
 		"renderoptimiser.LightmapMixin",
 		"renderoptimiser.LivingEntityPotionMixin",
-		"renderoptimiser.PacketProcessorMixin",
 		"renderoptimiser.PreparedTextBuilderMixin",
 		"renderoptimiser.ScreenContainerDimMixin",
-		"renderoptimiser.ScreenEffectRendererMixin"
+		"renderoptimiser.ScreenEffectRendererMixin",
+		"core.PacketProcessorMixin",
+		"itemanimations.AvatarRendererMixin",
+		"itemanimations.FishingHookRendererMixin",
+		"itemanimations.ItemInHandLayerMixin",
+		"itemanimations.ItemInHandRendererMixin",
+		"itemanimations.LocalPlayerMixin",
+		"itemanimations.PlayerItemInHandLayerMixin",
+		"playerdisplay.ExperienceBarMixin",
+		"playerdisplay.HudMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
