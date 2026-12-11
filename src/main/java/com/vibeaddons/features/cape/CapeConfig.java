@@ -10,8 +10,20 @@ public final class CapeConfig {
    public boolean showOthers = true;
    public boolean animate = true;
    public float speed = 1.0F;
-   /** 0 = crop to cape shape, 1 = stretch whole image. */
-   public int fit = 0;
+   /** Part of the image on the cape (see CapeCrop). cropW <= 0 means the default centred fill. */
+   public float cropX = 0.5F;
+   public float cropY = 0.5F;
+   public float cropW = 0.0F;
+
+   public CapeCrop crop() {
+      return this.cropW > 0.0F ? new CapeCrop(this.cropX, this.cropY, this.cropW) : null;
+   }
+
+   public void setCrop(CapeCrop c) {
+      this.cropX = c == null ? 0.5F : c.cx();
+      this.cropY = c == null ? 0.5F : c.cy();
+      this.cropW = c == null ? 0.0F : c.w();
+   }
 
    public static CapeConfig get() {
       if (instance == null) {

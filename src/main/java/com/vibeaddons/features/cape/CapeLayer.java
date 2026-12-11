@@ -32,31 +32,17 @@ public final class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          return;
       }
       try {
-         CapeImage img = CapeFeature.INSTANCE.imageFor(s);
-         if (img == null) {
+         CapeFeature.View view = CapeFeature.INSTANCE.viewFor(s);
+         if (view == null) {
             return;
          }
          CapeConfig c = CapeConfig.get();
-         Identifier tex = img.frame(c.animate, c.speed);
+         Identifier tex = view.img().frame(c.animate, c.speed);
          if (tex == null) {
             return;
          }
-         // UV crop so the image keeps its shape on the 10:16 cape.
-         float u0 = 0.0F, u1 = 1.0F, v0 = 0.0F, v1 = 1.0F;
-         if (c.fit == 0) {
-            float ratio = (float)img.width / img.height;
-            float target = 10.0F / 16.0F;
-            if (ratio > target) {
-               float keep = target / ratio;
-               u0 = (1.0F - keep) / 2.0F;
-               u1 = 1.0F - u0;
-            } else {
-               float keep = ratio / target;
-               v0 = (1.0F - keep) / 2.0F;
-               v1 = 1.0F - v0;
-            }
-         }
-         final float fu0 = u0, fu1 = u1, fv0 = v0, fv1 = v1;
+         float[] uv = view.uv();
+         final float fu0 = uv[0], fu1 = uv[1], fv0 = uv[2], fv1 = uv[3];
          boolean armor = !s.chestEquipment.isEmpty();
          pose.pushPose();
          this.getParentModel().body.translateAndRotate(pose);
