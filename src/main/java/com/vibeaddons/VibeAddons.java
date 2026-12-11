@@ -93,6 +93,7 @@ public final class VibeAddons implements ClientModInitializer {
 
       com.vibeaddons.core.License.register();
       FeatureManager.init();
+      com.vibeaddons.features.chatcopier.ChatCopier.register();
       VibeCommand.register();
       UpdatePopup.register();
       HudMessage.register();

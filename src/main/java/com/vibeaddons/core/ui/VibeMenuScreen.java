@@ -329,6 +329,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
       g.enableScissor(this.cx - 3, this.cy - 2, this.cx + this.cw + 3, this.cy + this.ch + 2);
       boolean inside = this.inContent(mx, my);
       float k = Theme.lerp(this.dt, 14.0F);
+      Card tipCard = null;
       for (Card c : this.cards) {
          int x = this.cx + c.x;
          int y = this.sy(c.y);
@@ -340,6 +341,14 @@ public class VibeMenuScreen extends VibeBaseScreen {
          boolean hover = inside && mx >= x && mx < x + c.w && my >= y && my < y + this.cardH;
          boolean gearHover = hover && c.hasSettings && mx >= x + c.w - 41 && mx < x + c.w - 26 && my < y + 20;
          c.hover += ((hover ? 1.0F : 0.0F) - c.hover) * Theme.lerp(this.dt, 18.0F);
+         if (hover) {
+            if (c.hoverSince == 0L) {
+               c.hoverSince = System.currentTimeMillis();
+            }
+            tipCard = c;
+         } else {
+            c.hoverSince = 0L;
+         }
          float l = c.lit;
          int r = Theme.radius() + 2;
          Theme.StyleDef st = Theme.styleDef();
@@ -399,6 +408,29 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Fonts.text(g, f, none, this.cx + (this.cw - Fonts.width(f, none)) / 2, this.cy + 24, VibeScreen.TEXT_DIM, false);
       }
       g.disableScissor();
+      // Full description after hovering a card for a second, when the card cuts it off.
+      if (tipCard != null && System.currentTimeMillis() - tipCard.hoverSince >= 1000L) {
+         String full = Draw.title(tipCard.feature.description);
+         List<String> shownDesc = tipCard.desc;
+         boolean cut = this.cardH < CARD_H || !Theme.get().descriptions || shownDesc == null
+            || String.join(" ", shownDesc).length() < full.length();
+         if (cut && !full.isBlank()) {
+            List<String> lines = this.wrap(full, 180, 8);
+            int tw = 0;
+            for (String ln : lines) {
+               tw = Math.max(tw, Fonts.width(f, ln));
+            }
+            int th = lines.size() * 10 + 8;
+            int tx = Math.min(mx + 10, this.width - tw - 14);
+            int ty = Math.min(my + 10, this.height - th - 4);
+            g.nextStratum();
+            Draw.roundFill(g, tx, ty, tw + 12, th, 5, 0xF0101016);
+            Draw.roundOutline(g, tx, ty, tw + 12, th, 5, Theme.accent(0.6F));
+            for (int i = 0; i < lines.size(); i++) {
+               Fonts.text(g, f, lines.get(i), tx + 6, ty + 5 + i * 10, VibeScreen.TEXT, false);
+            }
+         }
+      }
       if (this.contentH > this.ch) {
          int thumbH = Math.max(14, this.ch * this.ch / this.contentH);
          int thumbY = this.cy + (int)Math.round((this.ch - thumbH) * (this.scroll / (this.contentH - this.ch)));
@@ -532,6 +564,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
       float lit;
       /** Wrapped description, worked out once instead of every frame. */
       List<String> desc;
+      /** When the mouse started hovering this card (0 = not hovered). */
+      long hoverSince;
 
       Card(Feature feature, int x, int y, int w) {
          this.feature = feature;
