@@ -30,7 +30,13 @@
 		"corpseesp.CorpseGlowingMixin",
 		"corpseesp.CorpseTeamColorMixin",
 		"corpseesp.CorpseNameTagMixin",
-		"corpseesp.CorpseLabelBackgroundMixin"
+		"corpseesp.CorpseLabelBackgroundMixin",
+		"core.ContainerScreenMixin",
+		"core.RecipeBookScreenMixin",
+		"core.GameModeContainerMixin",
+		"itemrarity.HudSlotMixin",
+		"darkmode.HudDarkModeMixin",
+		"protectitem.KeyboardHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

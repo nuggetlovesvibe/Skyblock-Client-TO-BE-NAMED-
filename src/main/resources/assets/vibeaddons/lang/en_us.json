@@ -13,5 +13,7 @@
 	"key.vibeaddons.cmd.loadout": "Command Keybinds: Loadouts",
 	"key.vibeaddons.cmd.stats": "Command Keybinds: Stats",
 	"key.vibeaddons.cmd.dhub": "Command Keybinds: Dungeon Hub",
-	"key.vibeaddons.cmd.potionbag": "Command Keybinds: Potion Bag"
+	"key.vibeaddons.cmd.potionbag": "Command Keybinds: Potion Bag",
+	"key.vibeaddons.slotbinding": "Slot Binding: Bind Slot (in inventory)",
+	"key.vibeaddons.protectitem": "Protect Item: Protect Hovered Item"
 }

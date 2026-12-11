@@ -10,6 +10,10 @@ import com.vibeaddons.features.chatcommands.ChatCommands;
 import com.vibeaddons.features.commandkeybinds.CommandKeybinds;
 import com.vibeaddons.features.etherwarp.EtherwarpOverlay;
 import com.vibeaddons.features.corpseesp.CorpseEsp;
+import com.vibeaddons.features.slotbinding.SlotBinding;
+import com.vibeaddons.features.itemrarity.ItemRarityFeature;
+import com.vibeaddons.features.protectitem.ProtectItem;
+import com.vibeaddons.features.darkmode.DarkMode;
 import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -73,6 +77,10 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
       FeatureManager.register(CorpseEsp.INSTANCE);
+      FeatureManager.register(SlotBinding.INSTANCE);
+      FeatureManager.register(ItemRarityFeature.INSTANCE);
+      FeatureManager.register(ProtectItem.INSTANCE);
+      FeatureManager.register(DarkMode.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 
