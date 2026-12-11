@@ -1,6 +1,7 @@
 package com.vibeaddons.features.galaxyhand;
 
 import com.vibeaddons.core.ui.Draw;
+import com.vibeaddons.core.ui.HudMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,7 +43,7 @@ public final class GalaxyWhitelist {
          ItemStack stack = mc.player.getMainHandItem();
          String id = idOf(stack);
          if (id == null) {
-            mc.player.sendOverlayMessage(Component.literal(Draw.title("§dGalaxy Hand: §7hold an item to whitelist it")));
+            HudMessage.show((Draw.title("§dGalaxy Hand: §7hold an item to whitelist it")));
          } else {
             GalaxySettings s = GalaxySettings.get();
             String name = stack.getHoverName().getString();
@@ -53,11 +54,11 @@ public final class GalaxyWhitelist {
                   s.whitelistNames.remove(i);
                }
 
-               mc.player.sendOverlayMessage(Component.literal(Draw.title("§dGalaxy Hand: §fremoved §r" + name + " §ffrom the whitelist (galaxy on)")));
+               HudMessage.show((Draw.title("§dGalaxy Hand: §fremoved §r" + name + " §ffrom the whitelist (galaxy on)")));
             } else {
                s.whitelist.add(id);
                s.whitelistNames.add(name);
-               mc.player.sendOverlayMessage(Component.literal(Draw.title("§dGalaxy Hand: §fadded §r" + name + " §fto the whitelist (galaxy off)")));
+               HudMessage.show((Draw.title("§dGalaxy Hand: §fadded §r" + name + " §fto the whitelist (galaxy off)")));
             }
 
             s.save();
