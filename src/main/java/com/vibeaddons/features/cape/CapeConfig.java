@@ -27,11 +27,35 @@ public final class CapeConfig {
       this.cropH = c == null ? 0.0F : c.h();
    }
 
+   /** Capes saved in the wardrobe. */
+   public java.util.List<Saved> saved = new java.util.ArrayList<>();
+
+   public static final class Saved {
+      public String url = "";
+      public float cropX = 0.5F;
+      public float cropY = 0.5F;
+      public float cropW = 0.0F;
+      public float cropH = 0.0F;
+   }
+
+   /** Position of the cape you're wearing in the saved list, or -1. */
+   public int savedIndex() {
+      for (int i = 0; i < this.saved.size(); i++) {
+         if (this.saved.get(i).url.equals(this.url)) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
    public static CapeConfig get() {
       if (instance == null) {
          instance = JsonConfig.load("cape", CapeConfig.class, CapeConfig::new);
          if (instance.url == null) {
             instance.url = "";
+         }
+         if (instance.saved == null) {
+            instance.saved = new java.util.ArrayList<>();
          }
       }
       return instance;
