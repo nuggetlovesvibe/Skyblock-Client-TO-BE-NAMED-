@@ -24,12 +24,13 @@ import net.minecraft.network.chat.Component;
 public abstract class VibeScreen extends VibeBaseScreen {
    public static final int PANEL = 0xF0000000;
    public static final int BORDER = 0x40FFFFFF;
-   public static final int ROW = 0xFF0C0C10;
-   public static final int HOVER = 0xC0B04CC0;
-   public static final int ENABLED = 0x24FFFFFF;
+   public static final int ROW = 0x14FFFFFF;
+   /** Theme-driven; updated every frame by {@link Theme#refresh()}. */
+   public static int HOVER = 0x4D845EF7;
+   public static int ENABLED = 0x29845EF7;
    public static final int TEXT = 0xFFEDE8F5;
    public static final int TEXT_DIM = 0xFFA89DB8;
-   public static final int ACCENT = 0xFFF6D6FA;
+   public static int ACCENT = 0xFFC9BCFB;
    public static final int BG = 0xFF050A0C;
 
    protected static final int PANEL_W = 236;
@@ -100,12 +101,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    /** Behind the panels: a light tint so the game stays visible around the window. */
    protected void drawScreenBackground(GuiGraphicsExtractor g) {
-      g.fill(0, 0, this.width, this.height, 0x50000000);
+      Theme.dim(g, this.width, this.height);
    }
 
-   /** Fills a panel's area. Default: the shared animated galaxy, darkened. */
+   /** Fills a panel's area with the menu background chosen in Settings. */
    protected void panelBackdrop(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      AnimatedBackground.drawIn(g, x, y, w, h, 0xC8000000);
+      Theme.panel(g, x, y, w, h);
    }
 
    @Override
@@ -179,6 +180,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       long now = System.nanoTime();
       this.dt = Math.min(0.1F, (float)(now - this.lastFrame) / 1.0E9F);
       this.lastFrame = now;
+      Theme.refresh();
       this.drawScreenBackground(g);
    }
 
@@ -198,8 +200,8 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
-      Draw.roundOutline(g, this.px, this.py, PANEL_W, this.panelH, 3, BORDER);
       g.text(this.font, Draw.title(this.title.getString()), this.px + PAD + 1, this.py + PAD, -1, false);
+      g.fill(this.px + PAD, this.py + HEADER - 5, this.px + PANEL_W - PAD, this.py + HEADER - 4, 0x14FFFFFF);
       String hint = this.headerHint();
       g.text(this.font, hint, this.px + PANEL_W - PAD - 1 - this.font.width(hint), this.py + PAD, TEXT_DIM, false);
 
@@ -219,7 +221,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          int trackX = this.px + PANEL_W - 4;
          int thumbH = Math.max(12, this.listH * this.listH / this.contentH);
          int thumbY = this.listTop + (int)Math.round((this.listH - thumbH) * (this.scroll / (this.contentH - this.listH)));
-         Draw.roundFill(g, trackX, thumbY, 2, thumbH, 1, 0x60FFFFFF);
+         Draw.roundFill(g, trackX, thumbY, 2, thumbH, 1, Theme.accent(0.6F));
       }
 
       this.buttons.tickHover(false);
@@ -228,7 +230,6 @@ public abstract class VibeScreen extends VibeBaseScreen {
       int card = this.cardWidth();
       if (card > 0) {
          this.panelBackdrop(g, this.cardX, this.py, card, this.panelH);
-         Draw.roundOutline(g, this.cardX, this.py, card, this.panelH, 3, BORDER);
          this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);
       }
 
@@ -381,16 +382,16 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
       protected void tickHover(boolean hover) {
          float target = hover ? 1.0F : 0.0F;
-         this.hoverAnim += (target - this.hoverAnim) * Math.min(1.0F, VibeScreen.this.dt * 18.0F);
+         this.hoverAnim += (target - this.hoverAnim) * Theme.lerp(VibeScreen.this.dt, 18.0F);
       }
 
       protected void draw(GuiGraphicsExtractor g) {
-         Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ROW);
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), ROW);
          if (this.enabled()) {
-            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ENABLED);
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), ENABLED);
          }
          if (this.hoverAnim > 0.01F) {
-            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, alpha(HOVER, this.hoverAnim));
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), alpha(HOVER, this.hoverAnim));
          }
          int ty = this.y + (this.h - 8) / 2;
          g.text(VibeScreen.this.font, Draw.title(this.label), this.x + 7, ty, TEXT, false);
@@ -475,9 +476,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
          super.draw(g);
          int ty = this.y + this.h - 4;
          int tw = this.w - 8;
-         Draw.roundFill(g, this.x + 4, ty, tw, 2, 1, 0xFF2A2833);
+         Draw.roundFill(g, this.x + 4, ty, tw, 2, 1, 0x26FFFFFF);
          int fw = (int)Math.round(tw * this.frac());
-         Draw.roundFill(g, this.x + 4, ty, Math.max(2, fw), 2, 1, this.hoverAnim > 0.5F ? 0xFFF6D6FA : 0xFFD8D0E8);
+         Draw.roundFill(g, this.x + 4, ty, Math.max(2, fw), 2, 1, this.hoverAnim > 0.5F ? ACCENT : Theme.accent());
       }
    }
 
@@ -515,16 +516,16 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       protected void drawBox(GuiGraphicsExtractor g, int bx) {
-         this.fillAnim += ((this.get.getAsBoolean() ? 1.0F : 0.0F) - this.fillAnim) * Math.min(1.0F, VibeScreen.this.dt * 16.0F);
-         int box = 10;
-         int by = this.y + (this.h - box) / 2;
-         Draw.roundOutline(g, bx, by, box, box, 2, this.hoverAnim > 0.5F ? 0xFFF6D6FA : 0xFFCFC6DC);
-         int inner = box - 4;
-         int size = Math.round(inner * this.fillAnim);
-         if (size > 0) {
-            int off = (inner - size) / 2;
-            Draw.roundFill(g, bx + 2 + off, by + 2 + off, size, size, 1, alpha(0xFFF4EEFA, Math.min(1.0F, this.fillAnim * 1.5F)));
-         }
+         this.fillAnim += ((this.get.getAsBoolean() ? 1.0F : 0.0F) - this.fillAnim) * Theme.lerp(VibeScreen.this.dt, 16.0F);
+         float e = ease(this.fillAnim);
+         int sw = 16;
+         int sh = 9;
+         int sx = bx + 10 - sw;
+         int sy = this.y + (this.h - sh) / 2;
+         Draw.roundFill(g, sx, sy, sw, sh, sh / 2, Theme.mix(0x33FFFFFF, Theme.accent(), e));
+         int knob = sh - 2;
+         int kx = sx + 1 + Math.round((sw - 2 - knob) * e);
+         Draw.roundFill(g, kx, sy + 1, knob, knob, knob / 2, this.hoverAnim > 0.5F ? 0xFFFFFFFF : 0xFFE6E6EE);
       }
    }
 
@@ -612,12 +613,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
       @Override
       protected void draw(GuiGraphicsExtractor g) {
-         Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ROW);
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), ROW);
          if (this.focused()) {
-            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, ENABLED);
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), ENABLED);
          }
          if (this.hoverAnim > 0.01F) {
-            Draw.roundFill(g, this.x, this.y, this.w, this.h, 4, alpha(HOVER, this.hoverAnim));
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), alpha(HOVER, this.hoverAnim));
          }
          int ty = this.y + (this.h - 8) / 2;
          String label = Draw.title(this.label);
@@ -726,8 +727,8 @@ public abstract class VibeScreen extends VibeBaseScreen {
          int vis = Math.max(1, Math.round(this.listH() * e));
          int ly = this.listY();
          int slide = Math.round((1.0F - e) * -6.0F);
-         Draw.roundFill(g, this.x, ly, this.w, vis, 4, alpha(0xFA000000, e));
-         Draw.roundOutline(g, this.x, ly, this.w, vis, 4, alpha(0x50D0C0E0, e));
+         Draw.roundFill(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0xF60E0E14, e));
+         Draw.roundOutline(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0x30FFFFFF, e));
          g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
          int hov = interactive ? this.hoveredItem(mx, my) : -1;
          for (int i = 0; i < this.options.length; i++) {
@@ -869,7 +870,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          boolean in = this.contains(VibeScreen.this.mouseX, VibeScreen.this.mouseY)
             && VibeScreen.this.dragging == null
             && VibeScreen.this.openDropdown == null;
-         float k = Math.min(1.0F, VibeScreen.this.dt * 18.0F);
+         float k = Theme.lerp(VibeScreen.this.dt, 18.0F);
          this.lh += ((in && VibeScreen.this.mouseX < this.x + half ? 1.0F : 0.0F) - this.lh) * k;
          this.rh += ((in && VibeScreen.this.mouseX >= this.x + half ? 1.0F : 0.0F) - this.rh) * k;
          if (half > 0) {
@@ -881,9 +882,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       void button(GuiGraphicsExtractor g, int bx, int bw, String text, float hv) {
-         Draw.roundFill(g, bx, this.y, bw, this.h, 4, ROW);
+         Draw.roundFill(g, bx, this.y, bw, this.h, Theme.radius(), ROW);
          if (hv > 0.01F) {
-            Draw.roundFill(g, bx, this.y, bw, this.h, 4, alpha(HOVER, hv));
+            Draw.roundFill(g, bx, this.y, bw, this.h, Theme.radius(), alpha(HOVER, hv));
          }
          g.text(VibeScreen.this.font, text, bx + (bw - VibeScreen.this.font.width(text)) / 2, this.y + (this.h - 8) / 2, TEXT, false);
       }
