@@ -1,0 +1,258 @@
+package com.vibeaddons.features.musicdisplay;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.FeatureConfig;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.Locale;
+import javax.imageio.ImageIO;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * What's playing right now, read from Windows' media controls (SMTC) through a small PowerShell helper.
+ * Works with any app that shows up in the Windows media flyout: Spotify, browsers, Apple Music, etc.
+ */
+public final class NowPlaying {
+   private static final Logger LOG = LoggerFactory.getLogger("VibeAddons/MusicDisplay");
+   public static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+   public static final Identifier COVER = VibeAddons.id("musicdisplay/cover");
+   public static final int COVER_SIZE = 128;
+
+   /** One snapshot of the playing track. Times are in ms. */
+   public record Track(String app, String title, String artist, String album, boolean playing, long duration, long basePos, long baseAt) {
+      public long position() {
+         long p = this.basePos + (this.playing ? System.currentTimeMillis() - this.baseAt : 0L);
+         return this.duration > 0 ? Math.max(0L, Math.min(this.duration, p)) : Math.max(0L, p);
+      }
+
+      public String key() {
+         return this.app + "|" + this.title + "|" + this.artist;
+      }
+   }
+
+   private static volatile Track track;
+   private static volatile String status = "Not started";
+   private static Process process;
+   private static long nextStart;
+   private static int failures;
+   private static int artHash;
+   private static volatile int[] pendingArt;
+   private static DynamicTexture coverTex;
+   private static volatile boolean hasCover;
+
+   private NowPlaying() {
+   }
+
+   public static Track track() {
+      return track;
+   }
+
+   public static String status() {
+      return WINDOWS ? status : "Only works on Windows";
+   }
+
+   public static boolean hasCover() {
+      return hasCover;
+   }
+
+   /** Called every client tick: keeps the helper running only while it's needed. */
+   static synchronized void tick(boolean wanted) {
+      if (!WINDOWS) {
+         return;
+      }
+      if (!wanted) {
+         stop();
+         return;
+      }
+      int[] art = pendingArt;
+      if (art != null) {
+         pendingArt = null;
+         uploadCover(art);
+      }
+      if ((process == null || !process.isAlive()) && System.currentTimeMillis() >= nextStart) {
+         start();
+      }
+   }
+
+   static synchronized void stop() {
+      if (process != null) {
+         process.descendants().forEach(ProcessHandle::destroy);
+         process.destroy();
+         process = null;
+         status = "Stopped";
+      }
+      track = null;
+   }
+
+   private static void start() {
+      // Back off if PowerShell keeps dying (10s, 20s, ... up to 2 min).
+      nextStart = System.currentTimeMillis() + Math.min(120000L, 10000L * (1L + failures));
+      try {
+         Path dir = FeatureConfig.dir().resolve("musicdisplay");
+         Files.createDirectories(dir);
+         Path script = dir.resolve("nowplaying.ps1");
+         try (InputStream in = NowPlaying.class.getResourceAsStream("/assets/vibeaddons/musicdisplay/nowplaying.ps1")) {
+            if (in == null) {
+               status = "Helper script missing";
+               return;
+            }
+            Files.write(script, in.readAllBytes());
+         }
+         ProcessBuilder pb = new ProcessBuilder(
+            "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-File", script.toString(), "-ParentPid", Long.toString(ProcessHandle.current().pid())
+         );
+         pb.redirectError(dir.resolve("helper.log").toFile());
+         pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+         Process p = pb.start();
+         process = p;
+         status = "Starting...";
+         Thread t = new Thread(() -> read(p), "Vibe Music Display");
+         t.setDaemon(true);
+         t.start();
+      } catch (Exception e) {
+         failures++;
+         status = "Couldn't start PowerShell";
+         LOG.warn("Music Display helper failed to start", e);
+      }
+   }
+
+   private static void read(Process p) {
+      long started = System.currentTimeMillis();
+      boolean gotLine = false;
+      try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+         String line;
+         while ((line = r.readLine()) != null) {
+            line = line.trim();
+            if (!line.startsWith("{")) {
+               continue;
+            }
+            gotLine = true;
+            failures = 0;
+            try {
+               handle(JsonParser.parseString(line).getAsJsonObject());
+            } catch (Exception e) {
+               LOG.debug("Bad Music Display line", e);
+            }
+         }
+      } catch (Exception ignored) {
+      }
+      synchronized (NowPlaying.class) {
+         if (process == p) {
+            process = null;
+            track = null;
+            if (!gotLine || System.currentTimeMillis() - started < 15000L) {
+               failures++;
+            }
+            status = "Helper stopped (see config/vibeaddons/musicdisplay/helper.log)";
+         }
+      }
+   }
+
+   private static String str(JsonObject o, String k) {
+      return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString().trim() : "";
+   }
+
+   private static long num(JsonObject o, String k) {
+      return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsLong() : 0L;
+   }
+
+   private static void handle(JsonObject o) {
+      if (!o.has("ok") || !o.get("ok").getAsBoolean()) {
+         track = null;
+         status = "Nothing playing";
+         return;
+      }
+      String title = str(o, "title");
+      if (title.isEmpty()) {
+         track = null;
+         status = "Nothing playing";
+         return;
+      }
+      long now = System.currentTimeMillis();
+      boolean playing = o.has("playing") && o.get("playing").getAsBoolean();
+      long dur = Math.max(0L, num(o, "dur"));
+      long pos = num(o, "pos");
+      long upd = num(o, "upd");
+      long sent = num(o, "now");
+      long since = sent - upd;
+      // Apps report the position as of their last update; move it forward to now if that time looks sane.
+      if (playing && upd > 0L && since >= 0L && since < Math.max(dur, 1L) + 5000L) {
+         pos += since;
+      }
+      Track old = track;
+      Track next = new Track(str(o, "app"), title, str(o, "artist"), str(o, "album"), playing, dur, pos, now);
+      // Keep the old (smooth) clock unless the reported position drifted by more than 1.5s.
+      if (old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur
+         && Math.abs(old.position() - Math.min(dur > 0 ? dur : Long.MAX_VALUE, Math.max(0L, pos))) < 1500L) {
+         next = old;
+      } else if (old == null || !old.key().equals(next.key())) {
+         hasCover = false;
+         artHash = 0;
+      }
+      track = next;
+      status = playing ? "Playing" : "Paused";
+      String art = str(o, "art");
+      if (!art.isEmpty() && art.hashCode() != artHash) {
+         artHash = art.hashCode();
+         try {
+            pendingArt = decode(Base64.getDecoder().decode(art));
+         } catch (Exception e) {
+            LOG.debug("Couldn't read cover art", e);
+         }
+      }
+   }
+
+   /** Square-crops and scales the cover to COVER_SIZE, returns ARGB pixels. */
+   private static int[] decode(byte[] data) throws Exception {
+      BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
+      if (img == null) {
+         return null;
+      }
+      // Many apps (Spotify) pad the cover with bars; crop to the centred square.
+      int side = Math.min(img.getWidth(), img.getHeight());
+      BufferedImage sq = img.getSubimage((img.getWidth() - side) / 2, (img.getHeight() - side) / 2, side, side);
+      BufferedImage out = new BufferedImage(COVER_SIZE, COVER_SIZE, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D g = out.createGraphics();
+      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+      g.drawImage(sq, 0, 0, COVER_SIZE, COVER_SIZE, null);
+      g.dispose();
+      return out.getRGB(0, 0, COVER_SIZE, COVER_SIZE, null, 0, COVER_SIZE);
+   }
+
+   private static void uploadCover(int[] px) {
+      if (px == null) {
+         return;
+      }
+      if (coverTex == null) {
+         coverTex = new DynamicTexture(() -> "vibeaddons music cover", COVER_SIZE, COVER_SIZE, false);
+         Minecraft.getInstance().getTextureManager().register(COVER, coverTex);
+      }
+      NativeImage n = coverTex.getPixels();
+      for (int y = 0; y < COVER_SIZE; y++) {
+         for (int x = 0; x < COVER_SIZE; x++) {
+            int c = px[y * COVER_SIZE + x];
+            n.setPixelABGR(x, y, c & 0xFF00FF00 | (c & 0xFF) << 16 | (c >> 16) & 0xFF);
+         }
+      }
+      coverTex.upload();
+      hasCover = true;
+   }
+}
