@@ -4,6 +4,11 @@ import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.VibeCommand;
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
 import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
+import com.vibeaddons.features.itemanimations.ItemAnimations;
+import com.vibeaddons.features.playerdisplay.PlayerDisplay;
+import com.vibeaddons.features.chatcommands.ChatCommands;
+import com.vibeaddons.features.commandkeybinds.CommandKeybinds;
+import com.vibeaddons.features.etherwarp.EtherwarpOverlay;
 import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -50,6 +55,13 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
+      FeatureManager.register(ItemAnimations.INSTANCE);
+      FeatureManager.register(PlayerDisplay.INSTANCE);
+      FeatureManager.register(ChatCommands.INSTANCE);
+      FeatureManager.register(CommandKeybinds.INSTANCE);
+      FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      com.vibeaddons.core.util.Ticks.register();
+      com.vibeaddons.core.util.ServerStats.register();
 
       FeatureManager.init();
       VibeCommand.register();

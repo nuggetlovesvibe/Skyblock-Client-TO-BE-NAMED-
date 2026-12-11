@@ -27,4 +27,9 @@ public interface Movable {
    void reset();
 
    void save();
+
+   /** Hidden elements (module off, HUD toggled off) are left out of Edit GUI. */
+   default boolean visible() {
+      return true;
+   }
 }

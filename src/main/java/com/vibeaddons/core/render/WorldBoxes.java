@@ -1,0 +1,117 @@
+package com.vibeaddons.core.render;
+
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.vibeaddons.VibeAddons;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Filled and outlined boxes in the world, with or without depth testing. */
+public final class WorldBoxes {
+   private static RenderPipeline lines(String name, boolean xray) {
+      RenderPipeline.Builder b = RenderPipeline.builder(new Snippet[]{RenderPipelines.LINES_SNIPPET})
+         .withLocation(VibeAddons.id("boxes/" + name))
+         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+         .withPrimitiveTopology(PrimitiveTopology.LINES)
+         .withCull(false);
+      if (xray) {
+         b = b.withDepthStencilState(Optional.empty());
+      }
+      return b.build();
+   }
+
+   private static RenderPipeline filled(String name, boolean xray) {
+      RenderPipeline.Builder b = RenderPipeline.builder(new Snippet[]{RenderPipelines.DEBUG_FILLED_SNIPPET})
+         .withLocation(VibeAddons.id("boxes/" + name))
+         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+         .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
+         .withCull(false);
+      if (xray) {
+         b = b.withDepthStencilState(Optional.empty());
+      }
+      return b.build();
+   }
+
+   private static final RenderType LINES = RenderType.create("vibe_lines", RenderSetup.builder(lines("lines", false)).setLayeringTransform(LayeringTransform.NO_LAYERING).createRenderSetup());
+   private static final RenderType LINES_XRAY = RenderType.create("vibe_lines_xray", RenderSetup.builder(lines("lines_xray", true)).setLayeringTransform(LayeringTransform.NO_LAYERING).createRenderSetup());
+   private static final RenderType FILLED = RenderType.create("vibe_filled", RenderSetup.builder(filled("filled", false)).createRenderSetup());
+   private static final RenderType FILLED_XRAY = RenderType.create("vibe_filled_xray", RenderSetup.builder(filled("filled_xray", true)).createRenderSetup());
+
+   private WorldBoxes() {
+   }
+
+   /** @param argb colour with alpha; @param throughWalls draw even when blocked */
+   public static void filled(LevelRenderContext ctx, AABB box, int argb, boolean throughWalls) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      PoseStack pose = ctx.poseStack();
+      float r = (argb >> 16 & 0xFF) / 255.0F;
+      float g = (argb >> 8 & 0xFF) / 255.0F;
+      float b = (argb & 0xFF) / 255.0F;
+      float a = (argb >>> 24) / 255.0F;
+      float x0 = (float)(box.minX - cam.x);
+      float y0 = (float)(box.minY - cam.y);
+      float z0 = (float)(box.minZ - cam.z);
+      float x1 = (float)(box.maxX - cam.x);
+      float y1 = (float)(box.maxY - cam.y);
+      float z1 = (float)(box.maxZ - cam.z);
+      ctx.submitNodeCollector().submitCustomGeometry(pose, throughWalls ? FILLED_XRAY : FILLED, (p, buf) -> strip(p, buf, x0, y0, z0, x1, y1, z1, r, g, b, a));
+   }
+
+   public static void outline(LevelRenderContext ctx, AABB box, int argb, float width, boolean throughWalls) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      PoseStack pose = ctx.poseStack();
+      float r = (argb >> 16 & 0xFF) / 255.0F;
+      float g = (argb >> 8 & 0xFF) / 255.0F;
+      float b = (argb & 0xFF) / 255.0F;
+      float a = (argb >>> 24) / 255.0F;
+      float x0 = (float)(box.minX - cam.x);
+      float y0 = (float)(box.minY - cam.y);
+      float z0 = (float)(box.minZ - cam.z);
+      float x1 = (float)(box.maxX - cam.x);
+      float y1 = (float)(box.maxY - cam.y);
+      float z1 = (float)(box.maxZ - cam.z);
+      float[][] e = {
+         {x0, y0, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1}, {x0, y1, z0, x1, y1, z0}, {x0, y1, z1, x1, y1, z1},
+         {x0, y0, z0, x0, y1, z0}, {x1, y0, z0, x1, y1, z0}, {x0, y0, z1, x0, y1, z1}, {x1, y0, z1, x1, y1, z1},
+         {x0, y0, z0, x0, y0, z1}, {x1, y0, z0, x1, y0, z1}, {x0, y1, z0, x0, y1, z1}, {x1, y1, z0, x1, y1, z1}
+      };
+      ctx.submitNodeCollector().submitCustomGeometry(pose, throughWalls ? LINES_XRAY : LINES, (p, buf) -> {
+         for (float[] l : e) {
+            float nx = l[3] - l[0];
+            float ny = l[4] - l[1];
+            float nz = l[5] - l[2];
+            float len = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (len > 0.0F) {
+               nx /= len;
+               ny /= len;
+               nz /= len;
+            }
+            buf.addVertex(p, l[0], l[1], l[2]).setColor(r, g, b, a).setNormal(p, nx, ny, nz).setLineWidth(width);
+            buf.addVertex(p, l[3], l[4], l[5]).setColor(r, g, b, a).setNormal(p, nx, ny, nz).setLineWidth(width);
+         }
+      });
+   }
+
+   private static void strip(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, float r, float g, float bl, float a) {
+      float[][] v = {
+         {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z0}, {x0, y1, z1}, {x0, y1, z1}, {x0, y0, z1},
+         {x1, y1, z1}, {x1, y0, z1}, {x1, y0, z1}, {x1, y0, z0}, {x1, y1, z1}, {x1, y1, z0}, {x1, y1, z0}, {x1, y0, z0},
+         {x0, y1, z0}, {x0, y0, z0}, {x0, y0, z0}, {x1, y0, z0}, {x0, y0, z1}, {x1, y0, z1}, {x1, y0, z1}, {x0, y1, z0},
+         {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z0}, {x1, y1, z1}, {x1, y1, z1}, {x1, y1, z1}
+      };
+      for (float[] q : v) {
+         b.addVertex(p, q[0], q[1], q[2]).setColor(r, g, bl, a);
+      }
+   }
+}

@@ -24,6 +24,11 @@ To release: bump `version` in `gradle.properties` and push to `main`. The `relea
 | Galaxy Hand (`galaxyhand`) | Cosmetic | Animated galaxy texture on your hand and held items. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. Port of SkyHanni's Tunnel Maps (Thunderblade73 and the SkyHanni contributors), LGPL-2.1: see `features/tunnelmaps/LICENSE-LGPL-2.1.txt`. |
 | Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. Port of quoi! by jcnlk, GPL-3.0: see `features/renderoptimiser/LICENSE-GPL-3.0.txt`. |
+| Item Animations (`itemanimations`) | Visual | Move, rotate and scale your held item, change swing speed, swing in place, no re-equip animation, optional third person. Port of quoi!'s Item Animations (Kyleen, jcnlk), GPL-3.0. |
+| Player Display (`playerdisplay`) | Visual | Hide armor/food/hearts/XP and Hypixel's action bar stats, and show health, mana, overflow mana, defense, vitality, effective health and speed as movable HUDs (Edit GUI). Port of Odin (odtheking), BSD-3-Clause. |
+| Chat Commands (`chatcommands`) | Chat | Answers `!` commands in party, guild, private and co-op chat: `!warp`, `!kick`, `!pt`, `!cf`, `!8ball`, `!dice`, `!coords`, `!tps`, `!ping`, `!f7`/`!m7`/`!t5` queue, `!dt` and more. Optional chat emotes. Port of Odin (odtheking), BSD-3-Clause. |
+| Command Keybinds (`commandkeybinds`) | Utility | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
+| Etherwarp Overlay (`etherwarp`) | Utility | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

@@ -5,5 +5,13 @@
 	"key.vibeaddons.galaxyhand.menu": "Galaxy Hand: Open Settings",
 	"key.vibeaddons.tunnelmaps.campfire": "Tunnel Maps: Warp/Path To Campfire",
 	"key.vibeaddons.tunnelmaps.next_spot": "Tunnel Maps: Next Spot",
-	"key.vibeaddons.tunnelmaps.menu": "Tunnel Maps: Open Settings"
+	"key.vibeaddons.tunnelmaps.menu": "Tunnel Maps: Open Settings",
+	"key.vibeaddons.cmd.pets": "Command Keybinds: Pets",
+	"key.vibeaddons.cmd.storage": "Command Keybinds: Storage",
+	"key.vibeaddons.cmd.armor": "Command Keybinds: Armor Wardrobe",
+	"key.vibeaddons.cmd.equipment": "Command Keybinds: Equip Wardrobe",
+	"key.vibeaddons.cmd.loadout": "Command Keybinds: Loadouts",
+	"key.vibeaddons.cmd.stats": "Command Keybinds: Stats",
+	"key.vibeaddons.cmd.dhub": "Command Keybinds: Dungeon Hub",
+	"key.vibeaddons.cmd.potionbag": "Command Keybinds: Potion Bag"
 }

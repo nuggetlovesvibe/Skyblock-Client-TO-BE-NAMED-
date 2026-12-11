@@ -16,6 +16,12 @@ public final class HudLayout {
    }
 
    public static List<Movable> all() {
-      return Collections.unmodifiableList(ELEMENTS);
+      List<Movable> out = new ArrayList<>();
+      for (Movable m : ELEMENTS) {
+         if (m.visible()) {
+            out.add(m);
+         }
+      }
+      return Collections.unmodifiableList(out);
    }
 }

@@ -1,0 +1,62 @@
+package com.vibeaddons.core.util;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+
+/** Server TPS (from time updates) and your ping. TPS logic ported from Odin (odtheking), BSD-3-Clause. */
+public final class ServerStats {
+   private static final int HISTORY = 20;
+   private static final float[] LOG = new float[HISTORY];
+   private static int index;
+   private static int count;
+   private static long prevTime;
+   private static float tps = 20.0F;
+
+   private ServerStats() {
+   }
+
+   public static void register() {
+      PacketHooks.register(packet -> {
+         if (packet instanceof ClientboundSetTimePacket) {
+            long now = System.currentTimeMillis();
+            if (prevTime != 0L) {
+               tps = Math.max(0.0F, Math.min(20.0F, 20000.0F / (now - prevTime + 1)));
+               LOG[index] = tps;
+               index = (index + 1) % HISTORY;
+               count = Math.min(HISTORY, count + 1);
+            }
+            prevTime = now;
+         }
+         return false;
+      });
+   }
+
+   private static String f(float v) {
+      return String.format("%.1f", v);
+   }
+
+   public static String tpsString() {
+      if (count == 0) {
+         return "Current: " + f(tps);
+      }
+      float max = Float.NEGATIVE_INFINITY;
+      float min = Float.POSITIVE_INFINITY;
+      float sum = 0.0F;
+      for (int i = 0; i < count; i++) {
+         max = Math.max(max, LOG[i]);
+         min = Math.min(min, LOG[i]);
+         sum += LOG[i];
+      }
+      return "Current: " + f(tps) + " (max/min/avg) " + f(max) + "/" + f(min) + "/" + f(sum / count);
+   }
+
+   public static int ping() {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.getConnection() == null) {
+         return 0;
+      }
+      PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+      return info == null ? 0 : info.getLatency();
+   }
+}
