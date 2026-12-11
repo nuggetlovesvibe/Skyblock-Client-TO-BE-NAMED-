@@ -52,39 +52,158 @@ public final class Draw {
       return (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
    }
 
-   public static void roundFill(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
-      if ((color >>> 24 & 0xFF) != 0 && w > 0 && h > 0) {
-         r = Math.min(r, Math.min(w, h) / 2);
-
-         for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            g.fill(x + in, y + i, x + w - in, y + i + 1, color);
-            g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, color);
-         }
-
-         g.fill(x, y + r, x + w, y + h - r, color);
+   /** Physical pixels per GUI pixel. */
+   private static float scale() {
+      try {
+         return Math.max(1.0F, (float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale());
+      } catch (Throwable t) {
+         return 1.0F;
       }
    }
 
-   public static void roundOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
-      r = Math.min(r, Math.min(w, h) / 2);
+   private static boolean smooth() {
+      return Theme.get().smooth;
+   }
 
-      for (int i = 0; i < r; i++) {
-         int in = inset(r, i);
-         int next = i + 1 < r ? inset(r, i + 1) : 0;
-         int len = Math.max(1, in - next);
-         if (i == 0) {
-            g.fill(x + in, y, x + w - in, y + 1, color);
-            g.fill(x + in, y + h - 1, x + w - in, y + h, color);
+   /** Fills [a, b) on physical row yy, with partial-alpha end pixels for smooth edges. */
+   private static void span(GuiGraphicsExtractor g, float a, float b, int yy, int color) {
+      if (b - a <= 0.01F) {
+         return;
+      }
+      int ia = (int)Math.ceil(a);
+      int ib = (int)Math.floor(b);
+      if (ia > ib) {
+         g.fill(ib, yy, ib + 1, yy + 1, VibeScreen.alpha(color, b - a));
+         return;
+      }
+      if (ib > ia) {
+         g.fill(ia, yy, ib, yy + 1, color);
+      }
+      if (ia - a > 0.01F) {
+         g.fill(ia - 1, yy, ia, yy + 1, VibeScreen.alpha(color, ia - a));
+      }
+      if (b - ib > 0.01F) {
+         g.fill(ib, yy, ib + 1, yy + 1, VibeScreen.alpha(color, b - ib));
+      }
+   }
+
+   /** How far a rounded rect's edge is pulled in on a row, in physical px. row is measured from the nearest top/bottom edge. */
+   private static float edge(float r, float rowCenter) {
+      if (rowCenter >= r) {
+         return 0.0F;
+      }
+      float dy = r - rowCenter;
+      return r - (float)Math.sqrt(Math.max(0.0F, r * r - dy * dy));
+   }
+
+   public static void roundFill(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
+      roundGradient(g, x, y, w, h, r, color, color);
+   }
+
+   /** Rounded rectangle with a vertical gradient (top colour to bottom colour). Smooth edges when enabled. */
+   public static void roundGradient(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int top, int bottom) {
+      if (w <= 0 || h <= 0 || ((top | bottom) >>> 24) == 0) {
+         return;
+      }
+      r = Math.min(r, Math.min(w, h) / 2);
+      if (!smooth() || r <= 0) {
+         if (top == bottom) {
+            for (int i = 0; i < r; i++) {
+               int in = inset(r, i);
+               g.fill(x + in, y + i, x + w - in, y + i + 1, top);
+               g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
+            }
+            g.fill(x, y + r, x + w, y + h - r, top);
          } else {
-            g.fill(x + in, y + i, x + in + len, y + i + 1, color);
-            g.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
-            g.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
-            g.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
+            g.fillGradient(x, y, x + w, y + h, top, bottom);
+         }
+         return;
+      }
+      float s = scale();
+      int X = Math.round(x * s);
+      int Y = Math.round(y * s);
+      int W = Math.round(w * s);
+      int H = Math.round(h * s);
+      float R = r * s;
+      int band = (int)Math.ceil(R);
+      g.pose().pushMatrix();
+      g.pose().scale(1.0F / s, 1.0F / s);
+      for (int j = 0; j < band && j < H / 2 + 1; j++) {
+         float e = edge(R, j + 0.5F);
+         int ct = Theme.mix(top, bottom, (float)j / Math.max(1, H - 1));
+         int cb = Theme.mix(top, bottom, (float)(H - 1 - j) / Math.max(1, H - 1));
+         span(g, X + e, X + W - e, Y + j, ct);
+         if (H - 1 - j > j) {
+            span(g, X + e, X + W - e, Y + H - 1 - j, cb);
          }
       }
+      if (H - 2 * band > 0) {
+         int ct = Theme.mix(top, bottom, (float)band / Math.max(1, H - 1));
+         int cb = Theme.mix(top, bottom, (float)(H - band) / Math.max(1, H - 1));
+         if (ct == cb) {
+            g.fill(X, Y + band, X + W, Y + H - band, ct);
+         } else {
+            g.fillGradient(X, Y + band, X + W, Y + H - band, ct, cb);
+         }
+      }
+      g.pose().popMatrix();
+   }
 
-      g.fill(x, y + r, x + 1, y + h - r, color);
-      g.fill(x + w - 1, y + r, x + w, y + h - r, color);
+   public static void roundOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
+      if (w <= 0 || h <= 0 || (color >>> 24) == 0) {
+         return;
+      }
+      r = Math.min(r, Math.min(w, h) / 2);
+      if (!smooth() || r <= 0) {
+         for (int i = 0; i < r; i++) {
+            int in = inset(r, i);
+            int next = i + 1 < r ? inset(r, i + 1) : 0;
+            int len = Math.max(1, in - next);
+            if (i == 0) {
+               g.fill(x + in, y, x + w - in, y + 1, color);
+               g.fill(x + in, y + h - 1, x + w - in, y + h, color);
+            } else {
+               g.fill(x + in, y + i, x + in + len, y + i + 1, color);
+               g.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
+               g.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
+               g.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
+            }
+         }
+         g.fill(x, y + r, x + 1, y + h - r, color);
+         g.fill(x + w - 1, y + r, x + w, y + h - r, color);
+         return;
+      }
+      float s = scale();
+      int X = Math.round(x * s);
+      int Y = Math.round(y * s);
+      int W = Math.round(w * s);
+      int H = Math.round(h * s);
+      float R = r * s;
+      // Line is one GUI pixel thick (at least one physical pixel).
+      float t = Math.max(1.0F, s);
+      float Ri = Math.max(0.0F, R - t);
+      int band = (int)Math.ceil(R);
+      g.pose().pushMatrix();
+      g.pose().scale(1.0F / s, 1.0F / s);
+      for (int j = 0; j < band && j < H / 2 + 1; j++) {
+         float c = j + 0.5F;
+         float eo = edge(R, c);
+         boolean solid = c < t;
+         float ei = solid ? 0.0F : t + edge(Ri, c - t);
+         for (int yy : (H - 1 - j > j ? new int[]{Y + j, Y + H - 1 - j} : new int[]{Y + j})) {
+            if (solid) {
+               span(g, X + eo, X + W - eo, yy, color);
+            } else {
+               span(g, X + eo, X + Math.min(W / 2.0F, ei), yy, color);
+               span(g, X + Math.max(W / 2.0F, W - ei), X + W - eo, yy, color);
+            }
+         }
+      }
+      if (H - 2 * band > 0) {
+         int it = (int)Math.round(t);
+         g.fill(X, Y + band, X + it, Y + H - band, color);
+         g.fill(X + W - it, Y + band, X + W, Y + H - band, color);
+      }
+      g.pose().popMatrix();
    }
 }

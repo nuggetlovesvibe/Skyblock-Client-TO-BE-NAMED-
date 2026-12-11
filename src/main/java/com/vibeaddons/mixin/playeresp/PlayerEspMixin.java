@@ -15,7 +15,7 @@ public class PlayerEspMixin {
       cancellable = true
    )
    private void vibe$espGlow(CallbackInfoReturnable<Boolean> var1) {
-      if (PlayerEspFeature.shouldOutline((Entity)(Object)this)) {
+      if (PlayerEspFeature.shouldGlow((Entity)(Object)this)) {
          var1.setReturnValue(true);
       }
    }
@@ -26,7 +26,7 @@ public class PlayerEspMixin {
       cancellable = true
    )
    private void vibe$espColour(CallbackInfoReturnable<Integer> var1) {
-      if (PlayerEspFeature.shouldOutline((Entity)(Object)this)) {
+      if (PlayerEspFeature.shouldGlow((Entity)(Object)this)) {
          var1.setReturnValue(PlayerEspFeature.colour());
       }
    }

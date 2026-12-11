@@ -9,6 +9,7 @@ public class PlayerEspScreen extends VibeScreen {
       super("Player ESP", parent);
    }
 
+
    @Override
    protected void buildRows() {
       PlayerEspConfig c = PlayerEspConfig.get();
@@ -22,6 +23,13 @@ public class PlayerEspScreen extends VibeScreen {
             this.minecraft.getConnection().sendCommand("party list");
          }
       }));
+      this.rows.add(new Header("Style"));
+      this.rows.add(new ColorPicker("Color", c::palette, v -> c.colour = v));
+      this.rows.add(new Toggle("Glow outline", () -> c.glow, v -> c.glow = v));
+      this.rows.add(new Toggle("Model fill", () -> c.modelFill, v -> c.modelFill = v));
+      this.rows.add(new Toggle("Box", () -> c.box, v -> c.box = v));
+      this.rows.add(new Toggle("Fill box", () -> c.boxFill, v -> c.boxFill = v));
+      this.rows.add(new Slider("Box line width", 1.0, 6.0, 0.5, () -> c.boxLineWidth, v -> c.boxLineWidth = (float)v, v -> String.format("%.1f", v)));
    }
 
    @Override

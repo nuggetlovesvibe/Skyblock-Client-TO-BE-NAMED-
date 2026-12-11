@@ -1,7 +1,6 @@
 package com.vibeaddons.features.etherwarp;
 
 import com.vibeaddons.core.JsonConfig;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -10,10 +9,6 @@ public class EtherwarpScreen extends VibeScreen {
       super("Etherwarp Overlay", parent);
    }
 
-   private static String color(double v) {
-      int i = (int)Math.round(v);
-      return "§" + Integer.toHexString(i) + Colors.NAMES[i];
-   }
 
    @Override
    protected void buildRows() {
@@ -22,8 +17,8 @@ public class EtherwarpScreen extends VibeScreen {
       this.rows.add(new Header("Box"));
       this.rows.add(new Toggle("Show guess", () -> c.showGuess, v -> c.showGuess = v));
       this.rows.add(new Toggle("Show when it fails", () -> c.showFailed, v -> c.showFailed = v));
-      this.rows.add(new Slider("Success color", 0.0, 15.0, 1.0, () -> c.successColor, v -> c.successColor = (int)Math.round(v), EtherwarpScreen::color));
-      this.rows.add(new Slider("Fail color", 0.0, 15.0, 1.0, () -> c.failColor, v -> c.failColor = (int)Math.round(v), EtherwarpScreen::color));
+      this.rows.add(new ColorPicker("Success color", () -> c.successColor, v -> c.successColor = v));
+      this.rows.add(new ColorPicker("Fail color", () -> c.failColor, v -> c.failColor = v));
       this.rows.add(new Dropdown("Box style", EtherwarpOverlay.STYLES, () -> c.style, v -> c.style = v));
       this.rows.add(new Slider("Fill opacity", 0.0, 100.0, 1.0, () -> c.fillOpacity, v -> c.fillOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Slider("Outline width", 0.5, 8.0, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format("%.1f", v)));
