@@ -36,7 +36,8 @@
 		"core.GameModeContainerMixin",
 		"itemrarity.HudSlotMixin",
 		"darkmode.HudDarkModeMixin",
-		"protectitem.KeyboardHandlerMixin"
+		"protectitem.KeyboardHandlerMixin",
+		"playeresp.PlayerEspMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

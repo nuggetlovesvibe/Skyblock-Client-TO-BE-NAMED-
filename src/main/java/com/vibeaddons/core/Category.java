@@ -1,19 +1,24 @@
 package com.vibeaddons.core;
 
-/** Groups features in the menu. Add categories as features land. */
+/** Menu categories, in sidebar order. Each has an accent colour used for its sidebar icon and card markers. */
 public enum Category {
-   VISUAL("Visual"),
-   COSMETIC("Cosmetic"),
-   DUNGEONS("Dungeons"),
-   SLAYER("Slayer"),
-   MINING("Mining"),
-   FARMING("Farming"),
-   UTILITY("Utility"),
-   CHAT("Chat");
+   SKILLS("Skills", 0xFF55FFFF, "✎"),
+   DUNGEONS("Dungeons", 0xFFFF5555, "☠"),
+   MINING("Mining", 0xFF55FFFF, "⛏"),
+   FORAGING("Foraging", 0xFF55FF55, "♣"),
+   FARMING("Farming", 0xFFFFFF55, "✿"),
+   COMBAT("Combat", 0xFFFFAA00, "⚔"),
+   SLAYERS("Slayers", 0xFFAA55FF, "☣"),
+   VISUAL("Visual", 0xFFFF77FF, "✦"),
+   MISC("Misc", 0xFFAAAAAA, "⚙");
 
    public final String displayName;
+   public final int color;
+   public final String icon;
 
-   Category(String displayName) {
+   Category(String displayName, int color, String icon) {
       this.displayName = displayName;
+      this.color = color;
+      this.icon = icon;
    }
 }

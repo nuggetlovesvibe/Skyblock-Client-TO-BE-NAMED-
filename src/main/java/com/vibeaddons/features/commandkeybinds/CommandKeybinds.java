@@ -26,7 +26,7 @@ public final class CommandKeybinds extends Feature {
    static final List<Bind> BINDS = new ArrayList<>();
 
    private CommandKeybinds() {
-      super("commandkeybinds", "Command Keybinds", "Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag", Category.UTILITY, false);
+      super("commandkeybinds", "Command Keybinds", "Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag", Category.MISC, false);
    }
 
    @Override
