@@ -92,7 +92,11 @@ public final class CustomScoreboard extends Feature {
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
-         g.pose().translate(liveX(c, w, size(lines)[0]), c.pos.y(h));
+         int lx = liveX(c, w, size(lines)[0]);
+         if (c.rightAnchor && w > 0) {
+            c.pos.fx = (float)lx / w; // keep the Edit GUI box where it is drawn
+         }
+         g.pose().translate(lx, c.pos.y(h));
          g.pose().scale(c.pos.scale, c.pos.scale);
          draw(g, lines);
          g.pose().popMatrix();
