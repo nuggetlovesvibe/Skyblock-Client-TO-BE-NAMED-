@@ -85,9 +85,12 @@ public final class MiningAbilityAlert extends Feature {
    /** Bubble notification: ability name and when it was shown (nanoTime), -1 = none. */
    private String bubbleName = "";
    private long bubbleAt = -1L;
+   private long lastAlertAt;
+   /** Tab widget showed a cooldown last read, so its flip to "Available" means the ability just came back. */
+   private boolean tabCooling;
 
    private MiningAbilityAlert() {
-      super("abilityalert", "Mining Ability Alert", "Title, sound and an optional cooldown HUD for your mining ability", Category.MINING, false);
+      super("abilityalert", "Mining Ability Alert", "Bubble popup or title, sound and an optional cooldown HUD when your mining ability is ready", Category.MINING, false);
    }
 
    @Override
@@ -184,7 +187,7 @@ public final class MiningAbilityAlert extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString());
+      String plain = Skyblock.strip(message.getString()).trim();
       Matcher used = USED.matcher(plain);
       if (used.find()) {
          this.ability = used.group(1);
@@ -198,30 +201,41 @@ public final class MiningAbilityAlert extends Feature {
          this.readyAt = System.currentTimeMillis() + Integer.parseInt(cd.group(1)) * 1000L;
          return;
       }
-      String formatted = ItemData.formatted(message);
-      if (formatted.startsWith("§6") && formatted.endsWith("§ais now available!")) {
-         String name = plain.replace(" is now available!", "").trim();
-         if (name.isEmpty()) {
-            return;
-         }
-         this.ability = name;
-         this.readyAt = 0L;
-         if (c().title) {
-            Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> {
-               if (c().alertStyle == Config.TITLE) {
-                  mc.gui.hud.setTimes(0, 50, 10);
-                  mc.gui.hud.setTitle(Component.literal("§6" + name.toUpperCase(Locale.ROOT) + "!"));
-               } else {
-                  this.bubbleName = name;
-                  this.bubbleAt = System.nanoTime();
-               }
-               if (c().sound) {
-                  mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F));
-               }
-            });
+      if (plain.endsWith(" is now available!")) {
+         String name = plain.substring(0, plain.length() - " is now available!".length()).trim();
+         String fmt = ItemData.formatted(message);
+         // Hypixel's own line is gold name + green text; also accept any known ability name in case the colours change.
+         if (!name.isEmpty() && (fmt.startsWith("§6") || ABILITIES.stream().anyMatch(n -> n.equalsIgnoreCase(name)))) {
+            this.ability = name;
+            this.readyAt = 0L;
+            this.alert(name);
          }
       }
+   }
+
+   /** Title or bubble + sound, once per ready event (chat and the tab widget can both report it). */
+   private void alert(String name) {
+      long now = System.currentTimeMillis();
+      if (now - this.lastAlertAt < 5000L) {
+         return;
+      }
+      this.lastAlertAt = now;
+      if (!c().title) {
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> {
+         if (c().alertStyle == Config.TITLE) {
+            mc.gui.hud.setTimes(0, 50, 10);
+            mc.gui.hud.setTitle(Component.literal("§6" + name.toUpperCase(Locale.ROOT) + "!"));
+         } else {
+            this.bubbleName = name;
+            this.bubbleAt = System.nanoTime();
+         }
+         if (c().sound) {
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F));
+         }
+      });
    }
 
    /**
@@ -275,12 +289,17 @@ public final class MiningAbilityAlert extends Feature {
       String state = m.group(2).trim();
       this.ability = name;
       if (state.equalsIgnoreCase("Available") || state.equalsIgnoreCase("READY")) {
+         if (this.tabCooling) {
+            this.tabCooling = false;
+            this.alert(name);
+         }
          // Keep a chat-started timer for a few seconds while the tab catches up.
          if (System.currentTimeMillis() - this.usedAt > 3000L) {
             this.readyAt = 0L;
          }
          return;
       }
+      this.tabCooling = true;
       long secs = 0;
       Matcher t = TIME_PART.matcher(state);
       while (t.find()) {
