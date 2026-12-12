@@ -6,16 +6,23 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Edit GUI: every registered on-screen element at once, over the game.
  * Drag to move, scroll to scale, right click to reset one. Esc saves.
+ * While dragging, elements snap to the screen's centre lines and to the edges and centres of other elements
+ * (hold Shift to place freely), with a guide line showing what they snapped to.
  */
 public class HudEditorScreen extends Screen {
    private final Screen parent;
    private Movable dragging;
    private double grabX;
    private double grabY;
+   private static final double SNAP = 4.0;
+   /** Active snap guide lines while dragging (screen coordinates), NaN = none. */
+   private double guideX = Double.NaN;
+   private double guideY = Double.NaN;
 
    public HudEditorScreen(Screen parent) {
       super(Component.literal("Edit GUI"));
@@ -80,9 +87,20 @@ public class HudEditorScreen extends Screen {
          int ly = b[1] - 14 < 0 ? b[1] + b[3] + 5 : b[1] - 14;
          g.text(this.font, label, b[0] - 2, ly, h ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, true);
       }
+      if (this.dragging != null) {
+         int gc = com.vibeaddons.core.ui.Theme.accent();
+         if (!Double.isNaN(this.guideX)) {
+            int gx = (int)Math.round(this.guideX);
+            g.fill(gx, 0, gx + 1, this.height, gc);
+         }
+         if (!Double.isNaN(this.guideY)) {
+            int gy = (int)Math.round(this.guideY);
+            g.fill(0, gy, this.width, gy + 1, gc);
+         }
+      }
       String[] help = {
          Draw.title("§d✎ Edit GUI"),
-         Draw.title("§dDrag §fto move   §dScroll §fto scale   §dRight Click §fto reset   §7Esc to save")
+         Draw.title("§dDrag §fto move   §dScroll §fto scale   §dRight Click §fto reset   §dShift §fno snap   §7Esc to save")
       };
       for (int i = 0; i < help.length; i++) {
          g.text(this.font, help[i], (this.width - this.font.width(help[i])) / 2, 8 + i * 11, -1, true);
@@ -110,17 +128,69 @@ public class HudEditorScreen extends Screen {
       if (this.dragging != null) {
          Movable m = this.dragging;
          int[] b = this.box(m);
-         int x = (int)Math.round(Math.max(0, Math.min(this.width - b[2], e.x() - this.grabX)));
-         int y = (int)Math.round(Math.max(0, Math.min(this.height - b[3], e.y() - this.grabY)));
+         double rx = Math.max(0, Math.min(this.width - b[2], e.x() - this.grabX));
+         double ry = Math.max(0, Math.min(this.height - b[3], e.y() - this.grabY));
+         this.guideX = Double.NaN;
+         this.guideY = Double.NaN;
+         if ((e.modifiers() & GLFW.GLFW_MOD_SHIFT) == 0) {
+            // Lines to snap to: screen centre, plus the left/centre/right (top/middle/bottom) of every other element.
+            java.util.List<Double> xs = new java.util.ArrayList<>();
+            java.util.List<Double> ys = new java.util.ArrayList<>();
+            xs.add(this.width / 2.0);
+            ys.add(this.height / 2.0);
+            for (Movable o : HudLayout.all()) {
+               if (o == m) {
+                  continue;
+               }
+               int[] ob = this.box(o);
+               xs.add((double)ob[0]);
+               xs.add(ob[0] + ob[2] / 2.0);
+               xs.add((double)(ob[0] + ob[2]));
+               ys.add((double)ob[1]);
+               ys.add(ob[1] + ob[3] / 2.0);
+               ys.add((double)(ob[1] + ob[3]));
+            }
+            double[] sx = snap(rx, b[2], xs);
+            double[] sy = snap(ry, b[3], ys);
+            if (sx != null) {
+               rx = sx[0];
+               this.guideX = sx[1];
+            }
+            if (sy != null) {
+               ry = sy[0];
+               this.guideY = sy[1];
+            }
+         }
+         int x = (int)Math.round(Math.max(0, Math.min(this.width - b[2], rx)));
+         int y = (int)Math.round(Math.max(0, Math.min(this.height - b[3], ry)));
          m.set(x, y, m.scale(), this.width, this.height);
          return true;
       }
       return super.mouseDragged(e, dx, dy);
    }
 
+   /** Closest line within SNAP of the element's start, middle or end: {new start, line}, or null. */
+   private static double[] snap(double pos, int size, java.util.List<Double> lines) {
+      double[] offs = {0.0, size / 2.0, size};
+      double best = SNAP + 0.001;
+      double[] out = null;
+      for (double line : lines) {
+         for (double off : offs) {
+            double d = Math.abs(pos + off - line);
+            if (d < best) {
+               best = d;
+               out = new double[]{line - off, line};
+            }
+         }
+      }
+      return out;
+   }
+
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
       this.dragging = null;
+      this.guideX = Double.NaN;
+      this.guideY = Double.NaN;
       return super.mouseReleased(e);
    }
 
