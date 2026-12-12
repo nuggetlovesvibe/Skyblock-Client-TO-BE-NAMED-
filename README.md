@@ -18,7 +18,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 
 ## Commands
 - `/vibe` (or Right Shift) opens the menu. Pick a category on the left (Skills, Dungeons, Mining, Foraging, Farming, Combat, Slayers, Visual, Misc; each shows on/total). Click a module card to turn it on or off (lit cards are on), click its gear or right-click it for settings. Search looks across every category.
-- **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset.
+- **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset. Elements snap to the screen centre and to other elements' edges and centres with guide lines (hold Shift to place freely).
 - `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe update` checks for and installs updates.
 
 ## Features
@@ -33,6 +33,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Command Keybinds (`commandkeybinds`) | Misc | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
 | Etherwarp Overlay (`etherwarp`) | Combat | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls, an optional AOTV preview without crouching, and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
 | Corpse ESP (`corpseesp`) | Mining | Glows Lapis, Tungsten, Umber and Vanguard corpses in Glacite Mineshafts through walls, with per-type colors and a name and distance label. |
+| Pickobulus Outline (`pickobulus`) | Mining | Outlines the ores your Pickobulus would mine where you look, sized by your Pickobulus level (Core of the Mountain read from /hotm, Blue Cheese omelette on the drill), with style, colour, through-walls and a radius override. |
 | Slot Binding (`slotbinding`) | Misc | Press the bind key (R) on an inventory slot and a hotbar slot to link them, then shift-click either to swap. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Item Rarity (`itemrarity`) | Visual | Draws each item's rarity color behind its slot in menus and on the hotbar (filled, outline or circle). Port of NoammAddons (Noamm9), CC0-1.0. |
 | Protect Item (`protectitem`) | Misc | Blocks dropping, selling or salvaging protected items. Protect with `/protectitem` or the key (L) while hovering; starred and recombobulated items can be protected automatically. Port of NoammAddons (Noamm9), CC0-1.0. |

@@ -273,6 +273,12 @@ public final class BreakTicks extends Feature {
          || a.contains("tunnels") || a.contains("basecamp");
    }
 
+   /** Skyblock name of a mineable block ("Mithril", "Hard Stone", ...), or null if it isn't one. */
+   public static String minedName(BlockState st) {
+      Hard h = hardness(st);
+      return h == null ? null : h.name();
+   }
+
    private static Hard hardness(BlockState st) {
       String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
       Hard h = BLOCKS.get(id);
