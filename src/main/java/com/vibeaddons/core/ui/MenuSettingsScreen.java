@@ -18,8 +18,11 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
       this.rows.add(new Dropdown("Layout", Theme.LAYOUTS, () -> c.layout, v -> c.layout = v));
       this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
+      this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
       this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
+      this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
+      this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
       this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Long.toString(Math.round(v))));
       this.rows.add(new Slider("Dim game behind menu", 0.0, 80.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));

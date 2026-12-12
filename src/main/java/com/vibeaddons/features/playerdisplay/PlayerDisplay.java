@@ -144,7 +144,7 @@ public final class PlayerDisplay extends Feature {
       g.pose().pushMatrix();
       g.pose().translate(pos.x(w), pos.y(h));
       g.pose().scale(pos.scale, pos.scale);
-      g.text(Minecraft.getInstance().font, s, 0, 0, Colors.argb(color), true);
+      com.vibeaddons.core.ui.Fonts.text(g, Minecraft.getInstance().font, s, 0, 0, Colors.argb(color), true);
       g.pose().popMatrix();
    }
 
@@ -176,8 +176,8 @@ public final class PlayerDisplay extends Feature {
          defPos.copy(defaults.pos);
          HudLayout.register(new PosElement(
             st.name(), () -> st.hud().get().pos, defPos,
-            () -> Minecraft.getInstance().font.width(st.example().get()), () -> 9,
-            g -> g.text(Minecraft.getInstance().font, st.example().get(), 0, 0, Colors.argb(st.hud().get().color), true),
+            () -> com.vibeaddons.core.ui.Fonts.width(Minecraft.getInstance().font, st.example().get()), () -> 9,
+            g -> com.vibeaddons.core.ui.Fonts.text(g, Minecraft.getInstance().font, st.example().get(), 0, 0, Colors.argb(st.hud().get().color), true),
             () -> c().save(),
             () -> INSTANCE.isEnabled() && st.hud().get().show
          ));

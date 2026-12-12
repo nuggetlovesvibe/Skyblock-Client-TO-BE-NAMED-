@@ -71,7 +71,7 @@ public final class Draw {
    /** Sub-pixel sampling for smooth edges: physical pixels per GUI pixel, capped at 2 to keep the quad count low. */
    private static float scale() {
       try {
-         return Math.max(1.0F, Math.min(2.0F, (float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()));
+         return Math.max(1.0F, Math.min(3.0F, (float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()));
       } catch (Throwable t) {
          return 1.0F;
       }
