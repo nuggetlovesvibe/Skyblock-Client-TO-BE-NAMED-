@@ -7,10 +7,10 @@ Written December 11, 2026.
 | Piece | State |
 |---|---|
 | Discord roles, channels and rules | Live |
-| `license-bot` (this folder) | Built and tested locally, **not deployed** |
+| `license-bot` (this folder) | **Deployed** Dec 12, 2026 at https://license-bot.vibeaddons.workers.dev (Discord bot "assistant") |
 | Existing `api` and `dashboard` Workers, and the mod | Not changed |
 
-**Next step:** deploy the bot (see [Deploy](#deploy)).
+**Next step:** try `/approve-license` in a test ticket, then revoke the test key.
 
 ## License bot
 
@@ -68,7 +68,8 @@ This deploys the Worker, saves the secrets, creates the `#bot-logs` webhook, add
 ### Tested and not tested
 
 - **Tested:** the tests pass. They cover forged requests, non-staff, other servers, someone else's button, and license system failures. The Worker also ran in Cloudflare's local runtime with a stand-in dashboard.
-- **Not tested:** `setup.mjs`, and the bot against the real dashboard and Discord.
+- **`setup.mjs`:** ran cleanly on Dec 12, 2026. The live Worker rejects unsigned requests with 401.
+- **Not tested:** a real `/approve-license` against the live dashboard and Discord.
 
 ### Limits
 
@@ -96,7 +97,8 @@ This deploys the Worker, saves the secrets, creates the `#bot-logs` webhook, add
 
 ## To do
 
-- [ ] Deploy the license bot, try it in a test ticket, then revoke the test key.
+- [x] Deploy the license bot (done Dec 12, 2026 from the Wtfud PC; secrets set, `#bot-logs` webhook created, interactions endpoint set).
+- [ ] Try `/approve-license` in a test ticket, then revoke the test key.
 - [ ] Give staff the Moderator or Support role.
 - [ ] Drag Moderator above `testers` in Server Settings > Roles. Until then, moderators can't time out or kick testers.
 - [ ] Post the rules as a message in `#rules`.
