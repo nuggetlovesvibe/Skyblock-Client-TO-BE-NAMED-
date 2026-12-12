@@ -78,7 +78,7 @@ public final class CustomScoreboard extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Scoreboard", () -> c().pos, def,
          () -> size(preview())[0], () -> size(preview())[1],
-         g -> draw(g, preview()), () -> c().save(), this::isEnabled));
+         g -> draw(g, preview()), CustomScoreboard::savePos, this::isEnabled));
       HudElementRegistry.attachElementAfter(VanillaHudElements.SCOREBOARD, VibeAddons.id("custom_scoreboard"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.level == null || mc.gui.screen() instanceof HudEditorScreen) {
@@ -92,7 +92,7 @@ public final class CustomScoreboard extends Feature {
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
-         g.pose().translate(c.pos.x(w), c.pos.y(h));
+         g.pose().translate(liveX(c, w, size(lines)[0]), c.pos.y(h));
          g.pose().scale(c.pos.scale, c.pos.scale);
          draw(g, lines);
          g.pose().popMatrix();
@@ -142,6 +142,22 @@ public final class CustomScoreboard extends Feature {
          out.remove(out.size() - 1);
       }
       return out;
+   }
+
+   /** On save, remember which screen edge the box sits nearest so it stays pinned to it when it resizes. */
+   private static void savePos() {
+      Config c = c();
+      int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+      float bw = size(preview())[0] * c.pos.scale;
+      float left = c.pos.x(w);
+      c.rightAnchor = left + bw / 2.0F > w / 2.0F;
+      c.rightEdge = w <= 0 ? 1.0F : (left + bw) / w;
+      c.save();
+   }
+
+   /** Left x for the live box: left edge fixed, or right edge fixed when the box was placed on the right half. */
+   private static int liveX(Config c, int w, int boxW) {
+      return c.rightAnchor ? Math.round(c.rightEdge * w - boxW * c.pos.scale) : c.pos.x(w);
    }
 
    private static int[] size(List<String> lines) {
@@ -195,6 +211,9 @@ public final class CustomScoreboard extends Feature {
       public int radius = 6;
       public boolean centerTitle = true;
       public int align = 0;
+      /** Set from the HUD editor: pin the right edge instead of the left. */
+      public boolean rightAnchor = false;
+      public float rightEdge = 1.0F;
       public int titleGap = 4;
       public boolean numbers = false;
       public boolean hideServerAd = false;
