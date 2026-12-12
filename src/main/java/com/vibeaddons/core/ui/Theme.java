@@ -46,6 +46,8 @@ public final class Theme {
       public int font = Fonts.MATCH;
       /** Use the menu font for all game text (chat, HUD, everything). */
       public boolean fontEverywhere = false;
+      /** HudStyle index for overlay HUD boxes. */
+      public int hudStyle = 0;
       public int background = GLASS;
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;
