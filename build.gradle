@@ -47,21 +47,3 @@ jar {
 	}
 }
 
-// TEMP: list RenderTypes methods
-def vibeCp = sourceSets.main.compileClasspath
-tasks.register('dumpRenderTypes') {
-	notCompatibleWithConfigurationCache('temp')
-	doLast {
-		vibeCp.files.each { j ->
-			if (!j.name.endsWith('.jar')) return
-			def zip = new java.util.zip.ZipFile(j)
-			boolean has = zip.getEntry('net/minecraft/client/renderer/rendertype/RenderTypes.class') != null
-			zip.close()
-			if (has) {
-				def p = new ProcessBuilder('javap', '-cp', j.absolutePath, 'net.minecraft.client.renderer.rendertype.RenderTypes').redirectErrorStream(true).start()
-				p.inputStream.text.readLines().findAll { it.contains('armor') || it.contains('entityCutout') || it.contains('entityTranslucent') || it.contains('Armor') }.each { println "RT>> " + it }
-			}
-		}
-	}
-}
-compileJava.dependsOn dumpRenderTypes

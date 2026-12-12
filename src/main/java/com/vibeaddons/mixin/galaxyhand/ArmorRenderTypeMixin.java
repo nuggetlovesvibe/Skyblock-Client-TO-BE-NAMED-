@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Armor render types use the NO_OVERLAY shader variant, which can't read the galaxy settings texture,
  * so galaxy armor fell back to the default style. While a galaxy body can be on screen, draw armor
- * with the equivalent entity render types (which do read it).
+ * with the equivalent entity render types (entityCutout is no-cull in 26.2), which do read it.
  */
 @Mixin(RenderTypes.class)
 public class ArmorRenderTypeMixin {
