@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 public final class GalaxyData {
    private static long lastNanos = -1L;
    private static double vaporPhase = 0.0;
+   private static final double[] slotPhase = new double[GalaxySync.ROWS.length];
    private static final int MARKER = 43981;
    private static final long START = System.nanoTime();
    private static boolean openMenu;
@@ -60,32 +61,45 @@ public final class GalaxyData {
             return;
          }
 
-         write(img, 0, s.style / 31.0, s.brightness / 3.0);
-         write(img, 1, vaporPhase / 600.0, s.vaporOpacity);
-         write(img, 2, s.galaxyOpacity, yaw01);
-         writeRaw(img, 3, u16(pitch01), 43981);
-         write(img, 4, s.starDensity / 0.5, vaporAngle01(s));
-         write(img, 5, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
-         write(img, 6, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
-         write(img, 7, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
+         writeRow(img, 0, s, vaporPhase, yaw01, pitch01);
+         GalaxySettings[] others = GalaxySync.slotSettings();
+         for (int i = 0; i < GalaxySync.ROWS.length; i++) {
+            GalaxySettings o = others[i];
+            if (o != null) {
+               slotPhase[i] = (slotPhase[i] + dt * o.vaporSpeed) % 600.0;
+               writeRow(img, GalaxySync.ROWS[i], o, slotPhase[i], yaw01, pitch01);
+            }
+         }
          tex.upload();
       } catch (Throwable var14) {
       }
+   }
+
+   /** Writes one set of galaxy settings into texels 0..7 of a row of the overlay texture. */
+   private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
+      write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
+      write(img, 1, y, phase / 600.0, s.vaporOpacity);
+      write(img, 2, y, s.galaxyOpacity, yaw01);
+      writeRaw(img, 3, y, u16(pitch01), MARKER);
+      write(img, 4, y, s.starDensity / 0.5, vaporAngle01(s));
+      write(img, 5, y, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
+      write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
+      write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
    }
 
    private static int u16(double v) {
       return (int)Math.round(Math.max(0.0, Math.min(1.0, v)) * 65535.0);
    }
 
-   private static void write(NativeImage img, int x, double a, double b) {
-      writeRaw(img, x, u16(a), u16(b));
+   private static void write(NativeImage img, int x, int y, double a, double b) {
+      writeRaw(img, x, y, u16(a), u16(b));
    }
 
-   private static void writeRaw(NativeImage img, int x, int a, int b) {
+   private static void writeRaw(NativeImage img, int x, int y, int a, int b) {
       int r = a >> 8 & 0xFF;
       int g = a & 0xFF;
       int bl = b >> 8 & 0xFF;
       int al = b & 0xFF;
-      img.setPixel(x, 0, al << 24 | r << 16 | g << 8 | bl);
+      img.setPixel(x, y, al << 24 | r << 16 | g << 8 | bl);
    }
 }

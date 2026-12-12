@@ -30,6 +30,6 @@ public class ItemInHandLayerMixin {
       if (player != null && avatar.id == player.getId()) {
          return GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.tag(packedLight) : packedLight;
       }
-      return (GalaxySync.modeOf(avatar.id) & GalaxySync.HAND) != 0 ? GalaxyTag.tag(packedLight) : packedLight;
+      return GalaxySync.tagFor(avatar.id, false, packedLight);
    }
 }

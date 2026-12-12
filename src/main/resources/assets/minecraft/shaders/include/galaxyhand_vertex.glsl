@@ -6,10 +6,20 @@
 // The Galaxy Hand mod tags that geometry by setting the low 4 bits of the
 // block-light coordinate to 3 (vanilla always leaves them 0).
 // Light tag 3 = hand / held items, 2 = whole body (Galaxy "Whole body"). The body has its own outline toggle.
+// Tags 4..15 are other Vibe users: slot = (tag - 4) / 2, odd = whole body. Their settings live in
+// overlay-texture rows 1, 2, 4, 5, 6, 7 (vanilla only samples rows 3 and 10).
 float galaxy_body_flag = 0.0;
+int galaxy_row = 0;
 
 float galaxy_mask(ivec2 uv2, vec3 position) {
     int tag = uv2.x & 15;
+    if (tag >= 4) {
+        int slot = (tag - 4) / 2;
+        galaxy_body_flag = ((tag - 4) & 1) == 1 ? 1.0 : 0.0;
+        galaxy_row = slot < 2 ? slot + 1 : slot + 2;
+        return 1.0;
+    }
+    galaxy_row = 0;
     galaxy_body_flag = tag == 2 ? 1.0 : 0.0;
     return (tag == 3 || tag == 2) ? 1.0 : 0.0;
 }
@@ -45,14 +55,14 @@ float galaxy_u16(float hi, float lo) {
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
 // D = (twinkleAmount, twinkleOn, 0, 0)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
-    vec4 t0 = texelFetch(overlay, ivec2(0, 0), 0);
-    vec4 t1 = texelFetch(overlay, ivec2(1, 0), 0);
-    vec4 t2 = texelFetch(overlay, ivec2(2, 0), 0);
-    vec4 t3 = texelFetch(overlay, ivec2(3, 0), 0);
-    vec4 t4 = texelFetch(overlay, ivec2(4, 0), 0);
-    vec4 t5 = texelFetch(overlay, ivec2(5, 0), 0);
-    vec4 t6 = texelFetch(overlay, ivec2(6, 0), 0);
-    vec4 t7 = texelFetch(overlay, ivec2(7, 0), 0);
+    vec4 t0 = texelFetch(overlay, ivec2(0, galaxy_row), 0);
+    vec4 t1 = texelFetch(overlay, ivec2(1, galaxy_row), 0);
+    vec4 t2 = texelFetch(overlay, ivec2(2, galaxy_row), 0);
+    vec4 t3 = texelFetch(overlay, ivec2(3, galaxy_row), 0);
+    vec4 t4 = texelFetch(overlay, ivec2(4, galaxy_row), 0);
+    vec4 t5 = texelFetch(overlay, ivec2(5, galaxy_row), 0);
+    vec4 t6 = texelFetch(overlay, ivec2(6, galaxy_row), 0);
+    vec4 t7 = texelFetch(overlay, ivec2(7, galaxy_row), 0);
     bool valid = abs(galaxy_u16(t3.b, t3.a) * 65535.0 - 43981.0) < 0.5;   // 0xABCD
     if (!valid) {
         galaxy_default_settings(A, B, C, D);
