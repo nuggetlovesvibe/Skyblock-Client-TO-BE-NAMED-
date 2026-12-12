@@ -24,7 +24,7 @@ public class GalaxyScreen extends VibeScreen {
    private Dropdown colourDropdown;
 
    public GalaxyScreen(Screen parent) {
-      super("Galaxy Hand", parent);
+      super("Galaxy", parent);
    }
 
    @Override
@@ -49,11 +49,12 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(new Toggle("Enabled", GalaxyHandFeature.INSTANCE::isEnabled, GalaxyHandFeature.INSTANCE::setEnabled));
       this.colourDropdown = new Dropdown("Colour", GalaxySettings.STYLE_NAMES, () -> s.style, v -> s.style = v);
       this.rows.add(new Toggle("Whole body (F5)", () -> s.wholeBody, v -> s.wholeBody = v));
+      this.rows.add(new Toggle("Body outline", () -> s.bodyOutline, v -> s.bodyOutline = v));
       this.rows.add(this.colourDropdown);
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
       this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
       this.rows.add(new Dropdown("Star drift", GalaxySettings.STAR_DRIFT, () -> s.starDrift, v -> s.starDrift = v));
-      this.rows.add(new Toggle("Outline", () -> s.outline, v -> s.outline = v));
+      this.rows.add(new Toggle("Hand outline", () -> s.outline, v -> s.outline = v));
       this.rows.add(new Toggle("Star twinkle", () -> s.twinkle, v -> s.twinkle = v));
       this.rows.add(new Slider("Brightness", 0.2, 3.0, () -> s.brightness, v -> s.brightness = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Twinkle brightness", 0.0, 1.0, () -> s.twinkleBrightness, v -> s.twinkleBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));

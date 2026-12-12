@@ -67,7 +67,7 @@ public final class GalaxyData {
          write(img, 4, s.starDensity / 0.5, vaporAngle01(s));
          write(img, 5, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
          write(img, 6, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
-         write(img, 7, s.starDrift / 15.0, 0.0);
+         write(img, 7, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
          tex.upload();
       } catch (Throwable var14) {
       }

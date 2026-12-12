@@ -60,6 +60,7 @@ public class CapeScreen extends CapeBaseScreen {
       }));
       this.rows.add(new Header("Display"));
       this.rows.add(new Toggle("Show other players' capes", () -> c.showOthers, v -> c.showOthers = v));
+      this.rows.add(new Toggle("Wavey Capes support (if installed)", () -> c.waveyCapes, v -> c.waveyCapes = v));
       this.rows.add(new Toggle("Animate GIFs", () -> c.animate, v -> c.animate = v));
       this.rows.add(new Slider("GIF speed", 0.25, 3.0, 0.25, () -> c.speed, v -> c.speed = (float)v, v -> String.format("%.2fx", v)));
    }

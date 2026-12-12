@@ -23,6 +23,16 @@ public abstract class ContainerLabelsMixin {
       CustomInventory.setInLabels(false);
    }
 
+   /** Storage Overlay: the Storage menu is replaced by the full-screen storage GUI. */
+   @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+   private void vibe$storageTakeover(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {
+      AbstractContainerScreen<?> self = (AbstractContainerScreen<?>)(Object)this;
+      if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(self)) {
+         com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.renderFull(self, g, mx, my);
+         ci.cancel();
+      }
+   }
+
    /** Overlays for every other container (chests, SkyBlock menus); recipe-book screens get them from RecipeBookScreenMixin. */
    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
    private void vibe$overlay(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {

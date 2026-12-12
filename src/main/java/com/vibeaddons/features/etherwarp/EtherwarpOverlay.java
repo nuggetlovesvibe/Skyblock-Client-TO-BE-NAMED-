@@ -186,6 +186,8 @@ public final class EtherwarpOverlay extends Feature {
             box = shape.bounds().move(r.pos);
          }
       }
+      // Slightly bigger than the block so the box never z-fights with the block's faces (that made it flash).
+      box = box.inflate(0.004);
       int rgb = Colors.argb(r.success ? c.successColor : c.failColor) & 0xFFFFFF;
       if (c.style != 1) {
          int a = Math.round(c.fillOpacity / 100.0F * 255.0F);

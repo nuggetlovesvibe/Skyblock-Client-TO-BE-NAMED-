@@ -5,8 +5,13 @@
 // Is this vertex part of your hand, held items or your own player?
 // The Galaxy Hand mod tags that geometry by setting the low 4 bits of the
 // block-light coordinate to 3 (vanilla always leaves them 0).
+// Light tag 3 = hand / held items, 2 = whole body (Galaxy "Whole body"). The body has its own outline toggle.
+float galaxy_body_flag = 0.0;
+
 float galaxy_mask(ivec2 uv2, vec3 position) {
-    return ((uv2.x & 15) == 3) ? 1.0 : 0.0;
+    int tag = uv2.x & 15;
+    galaxy_body_flag = tag == 2 ? 1.0 : 0.0;
+    return (tag == 3 || tag == 2) ? 1.0 : 0.0;
 }
 
 // Corner of the quad this vertex belongs to (entities and items are drawn as quads).
@@ -59,6 +64,7 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
              galaxy_u16(t1.b, t1.a));
     B = vec4(galaxy_u16(t2.r, t2.g), galaxy_u16(t2.b, t2.a), galaxy_u16(t3.r, t3.g), 1.0);
     C = vec4(galaxy_u16(t4.r, t4.g) * 0.5, galaxy_u16(t4.b, t4.a),
-             galaxy_u16(t5.r, t5.g) > 0.5 ? 1.0 : 0.0, galaxy_u16(t5.b, t5.a) > 0.5 ? 1.0 : 0.0);
+             (galaxy_body_flag > 0.5 ? galaxy_u16(t7.b, t7.a) : galaxy_u16(t5.r, t5.g)) > 0.5 ? 1.0 : 0.0,
+             galaxy_u16(t5.b, t5.a) > 0.5 ? 1.0 : 0.0);
     D = vec4(galaxy_u16(t6.r, t6.g), galaxy_u16(t6.b, t6.a) > 0.5 ? 1.0 : 0.0, floor(galaxy_u16(t7.r, t7.g) * 15.0 + 0.5), 0.0);
 }

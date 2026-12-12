@@ -99,6 +99,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.custominventory.CustomInventory.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.inventoryhud.InventoryHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.commandshortcuts.CommandShortcuts.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.ItemValue.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.togglesprint.ToggleSprint.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.enchantcolors.EnchantColors.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.particlehider.ParticleHider.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 

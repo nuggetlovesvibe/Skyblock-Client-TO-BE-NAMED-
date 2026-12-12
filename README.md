@@ -24,7 +24,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 ## Features
 | Feature | Category | What it does |
 |---|---|---|
-| Galaxy Hand (`galaxyhand`) | Visual | Animated galaxy texture on your hand and held items. `/galaxy` for settings. |
+| Galaxy (`galaxyhand`) | Visual | Animated galaxy texture on your hand and held items, and optionally your whole character (F5), with separate hand and body outlines. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. Port of SkyHanni's Tunnel Maps (Thunderblade73 and the SkyHanni contributors), LGPL-2.1: see `features/tunnelmaps/LICENSE-LGPL-2.1.txt`. |
 | Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. Port of quoi! by jcnlk, GPL-3.0: see `features/renderoptimiser/LICENSE-GPL-3.0.txt`. |
 | Item Animations (`itemanimations`) | Visual | Move, rotate and scale your held item, change swing speed, swing in place, no re-equip animation, optional third person. Only applies when holding an item, so an empty hand looks normal. Port of quoi!'s Item Animations (Kyleen, jcnlk), GPL-3.0. |
@@ -51,7 +51,13 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | No Recipe Book (`norecipebook`) | Misc | Removes the recipe book and its button from your inventory and crafting table. |
 | Custom Inventory (`custominventory`) | Visual | Draws your inventory and every menu (chests, Pets, Storage, crafting, SkyBlock menus) as a dark rounded panel with rounded slots and light titles instead of the grey textures. Opacity, roundness, outline, slot style and brightness. Creative mode keeps the vanilla look. |
 | Inventory HUD (`inventoryhud`) | Visual | Your inventory on screen while playing: player character, equipment (armor + off-hand), inventory and hotbar, each toggleable. Movable in Edit GUI. |
-| Storage Overlay (`storageoverlay`) | Misc | Remembers each Ender Chest page and backpack when you open it and shows them all in one scrollable panel beside /storage. Hover for tooltips, click a page's name to open it. |
+| Storage Overlay (`storageoverlay`) | Misc | Replaces the /storage menu with a full-screen view of every Ender Chest page and backpack (3 per row by default), remembered from when you last opened each one. Scroll, hover for tooltips, click a page to open it. |
+| Command Shortcuts (`commandshortcuts`) | Misc | Your own short commands (/d = /warp dungeon_hub; anything after the shortcut is passed on, /pt Steve = /party transfer Steve), each with an optional key (G = /storage). SkyBlock presets (warps, menus, party, f1-f7, m1-m7, Kuudra t1-t5) you can turn on and off one by one. |
+| Item Value (`itemvalue`) | Misc | Adds the price to the bottom of item tooltips: Bazaar instant buy / sell (Hypixel API, every minute) or the lowest Auction House BIN (lb.tricked.dev and Coflnet, every 5 minutes). Pets by tier and enchanted books by level. Optional whole-stack price. |
+| Toggle Sprint (`togglesprint`) | Misc | Always sprint when moving forward. |
+| Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. Port of NoammAddons' Enchant Colors, CC0-1.0; enchant data from the SkyHanni-REPO. |
+| Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. Port of quoi!'s Ability Alert, GPL-3.0. |
+| Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

@@ -21,6 +21,8 @@ public final class ChatPeek extends Feature {
       public int mode = 0;
       /** Scroll the chat with the mouse wheel while peeking. */
       public boolean scroll = true;
+      /** Grow the chat to the full screen height while peeking. */
+      public boolean fullHeight = true;
    }
 
    private static Config config;
@@ -28,7 +30,7 @@ public final class ChatPeek extends Feature {
    private static boolean peeking;
 
    private ChatPeek() {
-      super("chatpeek", "Chat Peek", "Hold a key to see chat without opening it, so you can still move", Category.MISC, false);
+      super("chatpeek", "Chat Peek", "Hold a key to see the whole chat, full screen height, without opening it", Category.MISC, false);
    }
 
    @Override
@@ -91,6 +93,10 @@ public final class ChatPeek extends Feature {
       return peeking && Minecraft.getInstance().gui.screen() == null;
    }
 
+   public static boolean fullHeight() {
+      return c().fullHeight;
+   }
+
    /** Scroll while peeking: returns true if the scroll was used. */
    public static boolean scroll(double amount) {
       if (!peeking() || !c().scroll || amount == 0.0) {
@@ -109,6 +115,7 @@ public final class ChatPeek extends Feature {
             this.rows.add(new Toggle("Enabled", ChatPeek.INSTANCE::isEnabled, ChatPeek.INSTANCE::setEnabled));
             this.rows.add(new Keybind("Peek key", key));
             this.rows.add(new Dropdown("Key mode", MODES, () -> c.mode, v -> c.mode = v));
+            this.rows.add(new Toggle("Full-height chat while peeking", () -> c.fullHeight, v -> c.fullHeight = v));
             this.rows.add(new Toggle("Scroll chat while peeking", () -> c.scroll, v -> c.scroll = v));
          }
 

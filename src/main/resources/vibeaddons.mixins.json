@@ -21,6 +21,7 @@
 		"zoom.CameraFovMixin",
 		"zoom.MouseHandlerMixin",
 		"chatpeek.HudChatMixin",
+		"chatpeek.ChatHeightMixin",
 		"core.PacketProcessorMixin",
 		"fonts.StyleFontMixin",
 		"itemanimations.AvatarRendererMixin",
@@ -50,6 +51,8 @@
 		"norecipebook.RecipeBookHideMixin",
 		"scoreboard.SidebarMixin",
 		"galaxyhand.GalaxyBodyMixin",
+		"cape.CapeSkinMixin",
+		"particlehider.ParticleEngineMixin",
 		"custominventory.ScreenBackgroundMixin",
 		"custominventory.GuiBlitMixin",
 		"custominventory.ContainerLabelsMixin"

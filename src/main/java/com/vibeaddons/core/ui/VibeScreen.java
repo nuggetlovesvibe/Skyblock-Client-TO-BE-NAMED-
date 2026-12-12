@@ -633,10 +633,37 @@ public abstract class VibeScreen extends VibeBaseScreen {
          VibeScreen.this.listening = VibeScreen.this.listening == this ? null : this;
       }
 
-      void bind(com.mojang.blaze3d.platform.InputConstants.Key key) {
+      protected void bind(com.mojang.blaze3d.platform.InputConstants.Key key) {
          this.mapping.setKey(key);
          net.minecraft.client.KeyMapping.resetMapping();
          VibeScreen.this.minecraft.options.save();
+      }
+   }
+
+   /** Key picker that stores a raw key code (keyboard keys; -1 = none, Esc clears) instead of a game KeyMapping. */
+   public class KeyCapture extends Keybind {
+      final java.util.function.IntSupplier get;
+      final java.util.function.IntConsumer set;
+
+      public KeyCapture(String label, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+         super(label, null);
+         this.get = get;
+         this.set = set;
+      }
+
+      @Override
+      protected String value() {
+         if (VibeScreen.this.listening == this) {
+            return "> Press A Key <";
+         }
+         int k = this.get.getAsInt();
+         return k < 0 ? "None" : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(k).getDisplayName().getString();
+      }
+
+      @Override
+      protected void bind(com.mojang.blaze3d.platform.InputConstants.Key key) {
+         boolean keyboard = key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM;
+         this.set.accept(keyboard && key != com.mojang.blaze3d.platform.InputConstants.UNKNOWN ? key.getValue() : -1);
       }
    }
 

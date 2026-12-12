@@ -8,6 +8,8 @@ public final class CapeConfig {
    /** Your cape's image or GIF link. Empty = no cape. */
    public String url = "";
    public boolean showOthers = true;
+   /** With Wavey Capes installed, let it draw (and wave) Vibe capes. */
+   public boolean waveyCapes = true;
    public boolean animate = true;
    public float speed = 1.0F;
    /** Part of the image on the cape (see CapeCrop). cropW <= 0 means the default centred fill. */

@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class CapeLayerMixin {
    @Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V", at = @At("HEAD"), cancellable = true)
    private void vibe$hideVanillaCape(PoseStack pose, SubmitNodeCollector nodes, int light, AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
-      if (CapeFeature.INSTANCE.hasCape(state)) {
+      if (!com.vibeaddons.features.cape.WaveyCapesCompat.active() && CapeFeature.INSTANCE.hasCape(state)) {
          ci.cancel();
       }
    }

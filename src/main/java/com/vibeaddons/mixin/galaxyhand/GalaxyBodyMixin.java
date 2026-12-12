@@ -20,7 +20,7 @@ public class GalaxyBodyMixin {
       if (GalaxyHandFeature.INSTANCE.isEnabled() && GalaxySettings.get().wholeBody) {
          Minecraft mc = Minecraft.getInstance();
          if (mc.player != null && avatar.getId() == mc.player.getId()) {
-            state.lightCoords = GalaxyTag.tag(state.lightCoords);
+            state.lightCoords = GalaxyTag.tagBody(state.lightCoords);
          }
       }
    }

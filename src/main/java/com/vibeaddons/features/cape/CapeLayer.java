@@ -28,7 +28,7 @@ public final class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 
    @Override
    public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, AvatarRenderState s, float yRot, float xRot) {
-      if (failed || s.isInvisible || !CapeFeature.INSTANCE.isEnabled()) {
+      if (failed || s.isInvisible || !CapeFeature.INSTANCE.isEnabled() || WaveyCapesCompat.active()) {
          return;
       }
       try {
