@@ -60,6 +60,10 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
 | Custom Break Sounds (`breaksounds`) | Mining | Replace (or mute) block break sounds with a preset or any sound id, with volume, pitch and a nearby-only option. |
 | Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. Detection follows SkyHanni; flare textures come from SkyHanni-REPO. |
+| DPS Meter (`dps`) | Combat | Damage per second from the damage numbers around you, with peak, total and fight time, as a bubble or a simple HUD. |
+| Break Ticks (`breakticks`) | Mining | Ticks (and ms) to break the block you look at from your tab-list mining speed, plus a ping-adjusted number for ping gliding. |
+| Profit Tracker (`profittracker`) | Misc | Counts items gained in your inventory and sacks, prices them with Bazaar / lowest BIN, and shows total and profit per hour. |
+| Party Slayer Alert (`partyslayer`) | Slayers | Bubble notification, sound, tracer and box when a party member's (or listed player's) slayer boss spawns. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

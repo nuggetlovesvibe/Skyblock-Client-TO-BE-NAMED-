@@ -88,6 +88,36 @@ public final class ItemValue extends Feature {
       });
    }
 
+   /**
+    * Price of one item by its price-list key (see {@link #key}): Bazaar instant-sell (or sell-offer) price, else lowest BIN,
+    * else 0. Keeps the price lists loaded even when the tooltip module is off.
+    */
+   public static double unitPrice(String key, boolean sellOffer) {
+      refresh(false);
+      if (key == null) {
+         return 0.0;
+      }
+      double[] bz = bazaar.get(key);
+      if (bz == null && key.contains(";")) {
+         String[] parts = key.split(";");
+         bz = bazaar.get("ENCHANTMENT_" + parts[0] + "_" + parts[1]);
+      }
+      if (bz != null) {
+         return sellOffer ? bz[0] : bz[1];
+      }
+      Double bin = bins.get(key);
+      return bin == null ? 0.0 : bin;
+   }
+
+   /** Price-list key of a stack, or null. */
+   public static String priceKey(ItemStack stack) {
+      try {
+         return key(stack);
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
    static void refresh(boolean force) {
       long now = System.currentTimeMillis();
       if (!bazaarBusy && (force || now - bazaarAt > 60_000L)) {

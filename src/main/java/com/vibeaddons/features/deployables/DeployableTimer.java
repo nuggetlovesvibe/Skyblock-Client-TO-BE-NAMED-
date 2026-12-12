@@ -11,6 +11,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.FeatureConfig;
 import com.vibeaddons.core.JsonConfig;
+import com.vibeaddons.core.hud.Bubble;
 import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.HudPos;
@@ -67,7 +68,6 @@ public final class DeployableTimer extends Feature {
    private static final String SKULLS_URL = "https://raw.githubusercontent.com/SkyHanniStudios/SkyHanni-REPO/main/constants/Skulls.json";
    private static final Pattern TEXTURE_HASH = Pattern.compile("texture/([0-9a-fA-F]+)");
    private static final int FLARE_LIFE_SEC = 180;
-   private static final long BUBBLE_FADE_MS = 350L;
 
    /** Known deployables, strongest first. Name-based ones are matched on the armor stand's name, flares by skull. */
    enum Type {
@@ -105,8 +105,7 @@ public final class DeployableTimer extends Feature {
 
    private List<Active> active = List.of();
    private final Set<Integer> warned = new HashSet<>();
-   private String bubbleText;
-   private long bubbleAt;
+   private final Bubble warnBubble = new Bubble("✺", () -> c().bubbleStyle, () -> c().bubblePos);
 
    private DeployableTimer() {
       super("deployables", "Deployable Timer", "HUD with the time left on your power orb / flare, and a warning before it runs out", Category.COMBAT, false);
@@ -140,8 +139,8 @@ public final class DeployableTimer extends Feature {
          g -> this.drawHud(g, true), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
-      HudLayout.register(new PosElement("Deployable Warning", () -> c().bubblePos, bdef, () -> this.bubbleSize(sample())[0],
-         () -> this.bubbleSize(sample())[1], g -> this.drawBubble(g, sample(), 1.0F), () -> c().save(), () -> this.isEnabled() && c().bubble));
+      this.warnBubble.register("Deployable Warning", "deployable_warning", () -> this.isEnabled() && c().bubble, () -> c().save(),
+         "§d§lPlasmaflux", "expires in 20s!", bdef);
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("deployable_timer"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
@@ -157,21 +156,6 @@ public final class DeployableTimer extends Feature {
             this.drawHud(g, false);
             g.pose().popMatrix();
          }
-         String t = this.bubbleText;
-         if (c.bubble && t != null) {
-            long age = System.currentTimeMillis() - this.bubbleAt;
-            long dur = c.bubbleSeconds * 1000L;
-            if (age > dur) {
-               this.bubbleText = null;
-            } else {
-               float a = Math.max(0.0F, Math.min(1.0F, Math.min(age, dur - age) / (float)BUBBLE_FADE_MS));
-               g.pose().pushMatrix();
-               g.pose().translate(c.bubblePos.x(w), c.bubblePos.y(h));
-               g.pose().scale(c.bubblePos.scale, c.bubblePos.scale);
-               this.drawBubble(g, t, a);
-               g.pose().popMatrix();
-            }
-         }
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
@@ -182,10 +166,6 @@ public final class DeployableTimer extends Feature {
             this.scan(mc);
          }
       });
-   }
-
-   private static String sample() {
-      return "§d§lPlasmaflux §fexpires in §c20s§f!";
    }
 
    // ---------------------------------------------------------------- detection
@@ -263,8 +243,7 @@ public final class DeployableTimer extends Feature {
          mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F));
       }
       if (c.bubble) {
-         this.bubbleText = name + " §fexpires in §c" + a.seconds + "s§f!";
-         this.bubbleAt = System.currentTimeMillis();
+         this.warnBubble.show(name, "expires in " + a.seconds + "s!");
       }
    }
 
@@ -401,21 +380,6 @@ public final class DeployableTimer extends Feature {
       }
    }
 
-   private int[] bubbleSize(String t) {
-      return new int[]{Fonts.width(Minecraft.getInstance().font, t) + 16, 18};
-   }
-
-   private void drawBubble(GuiGraphicsExtractor g, String t, float a) {
-      Font f = Minecraft.getInstance().font;
-      int[] sz = this.bubbleSize(t);
-      int bg = Math.round(a * 0xB0) << 24 | 0x101014;
-      int line = Math.round(a * 0x70) << 24 | 0xFFFFFF;
-      Draw.roundFill(g, 0, 0, sz[0], sz[1], 7, bg);
-      Draw.roundOutline(g, 0, 0, sz[0], sz[1], 7, line);
-      int ta = Math.max(8, Math.round(a * 255.0F)) << 24;
-      Fonts.text(g, f, t, 8, (sz[1] - 8) / 2, ta | 0xFFFFFF, true);
-   }
-
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
       if (HudStyle.wabi()) {
          HudStyle.text(g, f, s, x, y, color);
@@ -425,8 +389,7 @@ public final class DeployableTimer extends Feature {
    }
 
    static void testWarning() {
-      INSTANCE.bubbleText = sample();
-      INSTANCE.bubbleAt = System.currentTimeMillis();
+      INSTANCE.warnBubble.show("§d§lPlasmaflux", "expires in 20s!");
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       if (c.title) {
@@ -451,7 +414,7 @@ public final class DeployableTimer extends Feature {
       public boolean title = true;
       public boolean sound = true;
       public boolean bubble = true;
-      public int bubbleSeconds = 4;
+      public Bubble.Style bubbleStyle = defaultStyle();
       public int nameColor = 6;
       public int timeColor = 15;
       public int expiringColor = 12;
@@ -462,6 +425,13 @@ public final class DeployableTimer extends Feature {
       public HudPos pos = new HudPos(0.02F, 0.35F);
       public HudPos bubblePos = new HudPos(0.42F, 0.28F);
 
+      private static Bubble.Style defaultStyle() {
+         Bubble.Style s = new Bubble.Style();
+         s.seconds = 4.0F;
+         s.subColor = 12;
+         return s;
+      }
+
       boolean enabledType(Type t) {
          return t == Type.UMBERELLA ? this.umberella : t.flare ? this.flares : this.orbs;
       }
@@ -471,6 +441,7 @@ public final class DeployableTimer extends Feature {
             instance = JsonConfig.load("deployables", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubblePos == null) instance.bubblePos = new Config().bubblePos;
+            if (instance.bubbleStyle == null) instance.bubbleStyle = defaultStyle();
          }
          return instance;
       }
@@ -498,11 +469,11 @@ public final class DeployableTimer extends Feature {
          this.rows.add(new Toggle("Title", () -> c.title, v -> c.title = v));
          this.rows.add(new Toggle("Sound", () -> c.sound, v -> c.sound = v));
          this.rows.add(new Toggle("Bubble notification", () -> c.bubble, v -> c.bubble = v));
-         this.rows.add(new Slider("Bubble time", 1.0, 10.0, 1.0, () -> c.bubbleSeconds, v -> c.bubbleSeconds = (int)Math.round(v), v -> Math.round(v) + "s"));
          this.rows.add(new Link("Test warning", () -> "Test", () -> {
             DeployableTimer.testWarning();
             return null;
          }));
+         Bubble.rows(this, this.rows, c.bubbleStyle);
          this.rows.add(new Header("HUD"));
          this.rows.add(new Toggle("Show timer HUD", () -> c.hud, v -> c.hud = v));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
