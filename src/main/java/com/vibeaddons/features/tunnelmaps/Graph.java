@@ -109,7 +109,7 @@ public final class Graph {
    }
 
    public static String clean(String s) {
-      return s == null ? "" : s.replaceAll("§.", "");
+      return com.vibeaddons.core.util.Skyblock.strip(s);
    }
 
    public static char firstColorCode(String s) {

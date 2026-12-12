@@ -71,8 +71,20 @@ public final class PerfHud extends Feature {
          return switch (this) {
             case FPS -> String.valueOf(Minecraft.getInstance().getFps());
             case PING -> ServerStats.ping() + "ms";
-            case TPS -> String.format("%.1f", ServerStats.tps());
+            case TPS -> tpsText(ServerStats.tps());
          };
+      }
+
+      /** TPS changes about once a second but is drawn every frame (twice: size and draw), so format it only on change. */
+      private static float lastTps = Float.NaN;
+      private static String lastTpsText = "";
+
+      private static String tpsText(float tps) {
+         if (Float.floatToIntBits(tps) != Float.floatToIntBits(lastTps)) {
+            lastTpsText = String.format("%.1f", tps);
+            lastTps = tps;
+         }
+         return lastTpsText;
       }
 
       /** Green / yellow / red by how good the number is. */

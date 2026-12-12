@@ -18,8 +18,18 @@ public final class Fonts {
    private static final String[] IDS = {null, null, "inter"};
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
    /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
-   private static final java.util.Map<String, Component> COMPONENTS = new java.util.HashMap<>();
-   private static final java.util.Map<String, Integer> WIDTHS = new java.util.HashMap<>();
+   @SuppressWarnings("unchecked")
+   private static final java.util.Map<String, Component>[] COMPONENTS = new java.util.Map[IDS.length];
+   @SuppressWarnings("unchecked")
+   private static final java.util.Map<String, Integer>[] WIDTHS = new java.util.Map[IDS.length];
+
+   static {
+      // One map per font, keyed by the plain string: no "font|text" key is built on every lookup.
+      for (int i = 0; i < IDS.length; i++) {
+         COMPONENTS[i] = new java.util.HashMap<>();
+         WIDTHS[i] = new java.util.HashMap<>();
+      }
+   }
 
    private Fonts() {
    }
@@ -34,7 +44,10 @@ public final class Fonts {
    }
 
    private static FontDescription desc() {
-      int f = active();
+      return desc(active());
+   }
+
+   private static FontDescription desc(int f) {
       if (IDS[f] == null) {
          return null;
       }
@@ -45,14 +58,16 @@ public final class Fonts {
    }
 
    public static Component of(String s) {
-      FontDescription d = desc();
+      int f = active();
+      FontDescription d = desc(f);
       if (d == null) {
          return Component.literal(s);
       }
-      if (COMPONENTS.size() > 2048) {
-         COMPONENTS.clear();
+      java.util.Map<String, Component> cache = COMPONENTS[f];
+      if (cache.size() > 2048) {
+         cache.clear();
       }
-      return COMPONENTS.computeIfAbsent(active() + "|" + s, k -> Component.literal(s).withStyle(st -> st.withFont(d)));
+      return cache.computeIfAbsent(s, k -> Component.literal(k).withStyle(st -> st.withFont(d)));
    }
 
    public static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
@@ -64,13 +79,20 @@ public final class Fonts {
    }
 
    public static int width(Font f, String s) {
-      if (desc() == null) {
+      int font = active();
+      if (desc(font) == null) {
          return f.width(s);
       }
-      if (WIDTHS.size() > 2048) {
-         WIDTHS.clear();
+      java.util.Map<String, Integer> cache = WIDTHS[font];
+      if (cache.size() > 2048) {
+         cache.clear();
       }
-      return WIDTHS.computeIfAbsent(active() + "|" + s, k -> f.width(of(s)));
+      Integer w = cache.get(s);
+      if (w == null) {
+         w = f.width(of(s));
+         cache.put(s, w);
+      }
+      return w;
    }
 
    /** The font to use for all game text, or null when "Use font everywhere" is off or the font is Minecraft's. */

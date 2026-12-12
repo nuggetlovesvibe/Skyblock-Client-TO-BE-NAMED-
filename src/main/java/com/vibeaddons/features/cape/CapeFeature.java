@@ -37,6 +37,12 @@ public final class CapeFeature extends Feature {
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
    private final Map<String, CapeImage> images = new ConcurrentHashMap<>();
+   /** Another player's synced link, split once: viewFor() runs for every player every frame (URI parse + crop parse). */
+   private final Map<String, SharedLink> links = new ConcurrentHashMap<>();
+
+   /** {@code base} is null when the link is not on an allowed host. */
+   private record SharedLink(String base, CapeCrop crop) {
+   }
    private volatile Map<UUID, String> synced = Map.of();
    private volatile boolean fetching;
    private long nextFetch;
@@ -124,8 +130,16 @@ public final class CapeFeature extends Feature {
       if (url == null) {
          return null;
       }
-      String base = CapeCrop.base(url);
-      return CapeLoader.sharedHost(base) ? new View(this.image(base), CapeCrop.parse(url)) : null;
+      SharedLink link = this.links.get(url);
+      if (link == null) {
+         String base = CapeCrop.base(url);
+         link = new SharedLink(CapeLoader.sharedHost(base) ? base : null, CapeCrop.parse(url));
+         if (this.links.size() > 256) {
+            this.links.clear();
+         }
+         this.links.put(url, link);
+      }
+      return link.base != null ? new View(this.image(link.base), link.crop) : null;
    }
 
    /** True when a Vibe cape is ready to draw on this player, so the vanilla cape should be hidden. */

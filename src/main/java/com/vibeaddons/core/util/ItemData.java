@@ -17,6 +17,8 @@ import net.minecraft.world.item.component.ItemLore;
 public final class ItemData {
    private static final CompoundTag EMPTY = new CompoundTag();
    private static final ChatFormatting[] COLORS;
+   /** RGB of each entry in {@link #COLORS}, looked up once instead of per text run. */
+   private static final int[] COLOR_VALUES;
 
    static {
       List<ChatFormatting> c = new ArrayList<>();
@@ -26,6 +28,10 @@ public final class ItemData {
          }
       }
       COLORS = c.toArray(new ChatFormatting[0]);
+      COLOR_VALUES = new int[COLORS.length];
+      for (int i = 0; i < COLORS.length; i++) {
+         COLOR_VALUES[i] = TextColor.fromLegacyFormat(COLORS[i]).getValue();
+      }
    }
 
    private ItemData() {
@@ -67,10 +73,10 @@ public final class ItemData {
       comp.visit((style, text) -> {
          TextColor color = style.getColor();
          if (color != null) {
-            for (ChatFormatting f : COLORS) {
-               TextColor fc = TextColor.fromLegacyFormat(f);
-               if (fc != null && fc.getValue() == color.getValue()) {
-                  sb.append(f);
+            int rgb = color.getValue();
+            for (int i = 0; i < COLOR_VALUES.length; i++) {
+               if (COLOR_VALUES[i] == rgb) {
+                  sb.append(COLORS[i]);
                   break;
                }
             }

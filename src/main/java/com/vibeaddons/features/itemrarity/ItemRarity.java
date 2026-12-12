@@ -75,7 +75,7 @@ public enum ItemRarity {
       for (int i = lore.size() - 1; i >= 0; i--) {
          Matcher m = RARITY.matcher(lore.get(i));
          if (m.find()) {
-            String name = m.group("rarity").replaceAll("§.", "");
+            String name = com.vibeaddons.core.util.Skyblock.strip(m.group("rarity"));
             if (name.startsWith("SHINY ")) {
                name = name.substring(6);
             }

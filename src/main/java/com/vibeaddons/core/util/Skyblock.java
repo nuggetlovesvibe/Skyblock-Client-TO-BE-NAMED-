@@ -7,6 +7,8 @@ import net.minecraft.world.scores.Objective;
 
 /** Location checks from the vanilla scoreboard, so no other mod is needed. */
 public final class Skyblock {
+   /** Same as {@code replaceAll("§.", "")}, compiled once instead of on every call. */
+   private static final java.util.regex.Pattern CODES = java.util.regex.Pattern.compile("§.");
    private static long checkedAt;
    private static boolean inSkyblock;
    private static String area = "";
@@ -15,7 +17,11 @@ public final class Skyblock {
    }
 
    public static String strip(String s) {
-      return s == null ? "" : s.replaceAll("§.", "");
+      if (s == null) {
+         return "";
+      }
+      // Most strings have no codes: skip the regex entirely.
+      return s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("");
    }
 
    private static void refresh() {
