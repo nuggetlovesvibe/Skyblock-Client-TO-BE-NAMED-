@@ -265,12 +265,18 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
+      if (com.vibeaddons.core.hud.HudStyle.wabi()) {
+         if (c.background) {
+            com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.opacity, false);
+         }
+      } else {
       if (c.background) {
          int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
          Draw.roundFill(g, 0, 0, sz[0], sz[1], RADIUS, a << 24 | 0x14141B);
       }
       if (c.outline) {
          Draw.roundOutline(g, 0, 0, sz[0], sz[1], RADIUS, 0x552F2F45);
+      }
       }
       boolean column = c.layout == 1;
       int cellW = column ? PANEL_W - PAD * 2 : (PANEL_W - PAD * 3) / 2;
