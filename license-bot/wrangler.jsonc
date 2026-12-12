@@ -1,0 +1,10 @@
+{
+  "name": "license-bot",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // The dashboard Worker adds the admin token itself, so this Worker never needs a copy of it.
+  "services": [{ "binding": "DASHBOARD", "service": "dashboard" }]
+}
