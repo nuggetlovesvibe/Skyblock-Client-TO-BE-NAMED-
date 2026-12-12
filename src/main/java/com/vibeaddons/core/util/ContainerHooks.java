@@ -41,6 +41,22 @@ public final class ContainerHooks {
    public static final List<SlotDraw> SLOT_POST = new ArrayList<>();
    public static final List<Overlay> OVERLAYS = new ArrayList<>();
    public static final List<Runnable> CLOSE = new ArrayList<>();
+   public static final List<Scroll> SCROLLS = new ArrayList<>();
+
+   public interface Scroll {
+      boolean onScroll(AbstractContainerScreen<?> screen, double mouseX, double mouseY, double amount);
+   }
+
+   public static boolean scroll(AbstractContainerScreen<?> s, double mx, double my, double amount) {
+      for (Scroll sc : SCROLLS) {
+         try {
+            if (sc.onScroll(s, mx, my, amount)) return true;
+         } catch (Throwable t) {
+            error(t);
+         }
+      }
+      return false;
+   }
 
    private ContainerHooks() {
    }

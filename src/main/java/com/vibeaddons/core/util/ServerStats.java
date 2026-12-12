@@ -36,6 +36,11 @@ public final class ServerStats {
       return String.format("%.1f", v);
    }
 
+   /** Latest TPS reading (20 until the server has sent two time updates). */
+   public static float tps() {
+      return tps;
+   }
+
    public static String tpsString() {
       if (count == 0) {
          return "Current: " + f(tps);

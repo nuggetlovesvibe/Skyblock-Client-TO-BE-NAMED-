@@ -236,8 +236,11 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          List<Feature> fs = FeatureManager.in(c);
          int ty = y + (this.rowH - 1 - 8) / 2;
-         Fonts.text(g, f, c.icon, x, ty, fs.isEmpty() && !sel ? VibeScreen.alpha(c.color, 0.45F) : c.color, false);
-         Fonts.text(g, f, c.displayName, x + 12, ty, sel || i == hovered ? VibeScreen.TEXT : (fs.isEmpty() ? LABEL : VibeScreen.TEXT_DIM), false);
+         boolean icons = Theme.get().categoryIcons;
+         if (icons) {
+            Fonts.text(g, f, c.icon, x, ty, fs.isEmpty() && !sel ? VibeScreen.alpha(c.color, 0.45F) : c.color, false);
+         }
+         Fonts.text(g, f, c.displayName, icons ? x + 12 : x + 2, ty, sel || i == hovered ? VibeScreen.TEXT : (fs.isEmpty() ? LABEL : VibeScreen.TEXT_DIM), false);
          if (Theme.get().categoryCounts) {
             String count = onCount(fs) + "/" + fs.size();
             Fonts.text(g, f, count, this.wx + SIDEBAR_W - 10 - Fonts.width(f, count), ty, sel ? VibeScreen.ACCENT : LABEL, false);
@@ -246,18 +249,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
       int y = this.catY(cats.length) + 8;
       Fonts.text(g, f, "CONFIGURATION", x, y, LABEL, false);
       y += 12;
-      String upd = switch (Updater.state()) {
-         case AVAILABLE -> "§d⟳ Update to V" + Updater.latestVersion();
-         case DOWNLOADING -> "§7⟳ Downloading...";
-         case READY -> "§d⟳ Restart to update";
-         case CHECKING -> "§7⟳ Checking...";
-         case UP_TO_DATE -> "§7⟳ Up to date";
-         case FAILED -> "§c⟳ Check failed, retry";
-         default -> "§7⟳ Check for updates";
-      };
       this.updateY = y;
       boolean hu = mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= y - 3 && my < y + 10;
-      Fonts.text(g, f, Draw.title(upd), x + 2, y, hu ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      drawUpdateButton(g, f, this.wx + 6, y - 4, SIDEBAR_W - 12, 16, hu);
       // Settings tab and Edit GUI button, above the version.
       int sy = this.wy + this.wh - 58;
       boolean hs = this.overSettings(mx, my);
@@ -270,6 +264,41 @@ public class VibeMenuScreen extends VibeBaseScreen {
       drawEditIcon(g, this.wx + 11, by + 4, he);
       Fonts.text(g, f, "Edit GUI", this.wx + 27, by + 5, he ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
       Fonts.text(g, f, "V" + VibeAddons.version(), x, this.wy + this.wh - 14, LABEL, false);
+   }
+
+   /** Update status as a button, shared by every menu layout. */
+   static void drawUpdateButton(GuiGraphicsExtractor g, Font f, int x, int y, int w, int h, boolean hover) {
+      boolean attention = Updater.state() == Updater.State.AVAILABLE || Updater.state() == Updater.State.READY;
+      String upd = switch (Updater.state()) {
+         case AVAILABLE -> "Update to V" + Updater.latestVersion();
+         case DOWNLOADING -> "Downloading...";
+         case READY -> "Restart to update";
+         case CHECKING -> "Checking...";
+         case UP_TO_DATE -> "Up to date";
+         case FAILED -> "Check failed, retry";
+         default -> "Check for updates";
+      };
+      int bg = attention ? Theme.accent(hover ? 0.55F : 0.35F) : hover ? VibeScreen.HOVER : 0x14FFFFFF;
+      Draw.roundFill(g, x, y, w, h, Theme.radius(), bg);
+      if (attention) {
+         Draw.roundOutline(g, x, y, w, h, Theme.radius(), Theme.accent());
+      }
+      int col = attention ? 0xFFFFFFFF : Updater.state() == Updater.State.FAILED ? 0xFFFF7777 : hover ? VibeScreen.TEXT : VibeScreen.TEXT_DIM;
+      String label = "↻ " + upd;
+      while (label.length() > 3 && Fonts.width(f, label) > w - 8) {
+         label = label.substring(0, label.length() - 1);
+      }
+      Fonts.text(g, f, label, x + (w - Fonts.width(f, label)) / 2, y + (h - 8) / 2, col, false);
+   }
+
+   static void clickUpdate() {
+      switch (Updater.state()) {
+         case AVAILABLE -> Updater.downloadAndInstallAsync();
+         case READY -> Updater.restartNow();
+         case CHECKING, DOWNLOADING -> {
+         }
+         default -> Updater.checkAsync();
+      }
    }
 
    private boolean overSettings(double mx, double my) {
@@ -368,8 +397,14 @@ public class VibeMenuScreen extends VibeBaseScreen {
          if ((outline >>> 24) != 0) {
             Draw.roundOutline(g, x, y, c.w, this.cardH, r, outline);
          }
-         if (st.bar() && l > 0.02F) {
+         if (l > 0.02F) {
+            // On: accent outline and side bar in every style, so lit cards stand out clearly.
+            Draw.roundOutline(g, x, y, c.w, this.cardH, r, Theme.accent(0.9F * l));
             g.fill(x + 1, y + Math.min(r, 3) + 1, x + 3, y + this.cardH - Math.min(r, 3) - 1, Theme.accent(l));
+         }
+         if (l < 0.98F) {
+            // Off: dimmed.
+            Draw.roundFill(g, x, y, c.w, this.cardH, r, VibeScreen.alpha(0x50000000, (1.0F - l) * (1.0F - c.hover * 0.5F)));
          }
          // Category dot.
          Draw.roundFill(g, x + 9, y + 9, 5, 5, 2, VibeScreen.alpha(c.feature.category.color, 0.55F + 0.45F * l));
@@ -378,8 +413,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
          int sx = x + c.w - 8 - sw;
          Draw.roundFill(g, sx, y + 7, sw, 9, 4, mix(0x33FFFFFF, Theme.accent(), l));
          Draw.roundFill(g, sx + 1 + Math.round((sw - 9) * VibeScreen.ease(l)), y + 8, 7, 7, 3, 0xFFFFFFFF);
-         int nameCol = mix(0xFFB8B8C6, 0xFFFFFFFF, Math.max(l, c.hover * 0.6F));
-         int nameW = c.w - 20 - sw - 12 - (c.hasSettings ? 14 : 0);
+         int nameCol = mix(0xFF7E7E8C, 0xFFFFFFFF, Math.max(l, c.hover * 0.6F));
+         String state = l > 0.5F ? "ON" : "OFF";
+         Fonts.text(g, f, state, sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, state), y + 8, l > 0.5F ? Theme.accentLight() : 0xFF5E5E6A, false);
+         int nameW = c.w - 20 - sw - 12 - (c.hasSettings ? 14 : 0) - Fonts.width(f, "OFF") - 4;
          String name = Draw.title(c.feature.name);
          if (Fonts.width(f, name) > nameW) {
             while (name.length() > 1 && Fonts.width(f, name + "...") > nameW) {
@@ -506,14 +543,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          return true;
       }
-      if (mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= this.updateY - 3 && my < this.updateY + 10) {
-         switch (Updater.state()) {
-            case AVAILABLE -> Updater.downloadAndInstallAsync();
-            case READY -> Updater.restartNow();
-            case CHECKING, DOWNLOADING -> {
-            }
-            default -> Updater.checkAsync();
-         }
+      if (mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= this.updateY - 4 && my < this.updateY + 12) {
+         clickUpdate();
          return true;
       }
       if (this.inContent(mx, my)) {

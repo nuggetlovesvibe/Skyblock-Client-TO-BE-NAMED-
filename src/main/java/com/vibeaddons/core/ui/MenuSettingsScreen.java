@@ -32,6 +32,7 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Toggle("Animations", () -> c.animations, v -> c.animations = v));
       this.rows.add(new Toggle("Show module descriptions", () -> c.descriptions, v -> c.descriptions = v));
       this.rows.add(new Toggle("Show on/total counts", () -> c.categoryCounts, v -> c.categoryCounts = v));
+      this.rows.add(new Toggle("Category / tab icons", () -> c.categoryIcons, v -> c.categoryIcons = v));
       var cc = com.vibeaddons.features.chatcopier.ChatCopier.get();
       this.rows.add(new Header("Chat Copier"));
       this.rows.add(new Dropdown("Copy with", com.vibeaddons.features.chatcopier.ChatCopier.BUTTONS, () -> cc.button, v -> cc.button = v));

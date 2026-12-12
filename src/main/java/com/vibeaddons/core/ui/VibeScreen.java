@@ -104,13 +104,31 @@ public abstract class VibeScreen extends VibeBaseScreen {
    int embedX;
    int embedY;
    int embedH;
+   /** Right edge of the host's area; the card (e.g. the cape wardrobe) is drawn there when it fits. */
+   int embedRight;
+
+   /** Width of the card as drawn now: embedded screens keep it only when it fits beside the panel. */
+   int shownCard() {
+      int card = this.cardWidth();
+      if (!this.embedded || card <= 0) {
+         return card;
+      }
+      return this.embedX + PANEL_W + CARD_GAP + card <= this.embedRight ? card : 0;
+   }
+
+   /** True when this screen has a card that would not fit in the given embedded area. */
+   boolean cardWouldNotFit(int x, int right) {
+      int card = this.cardWidth();
+      return card > 0 && x + PANEL_W + CARD_GAP + card > right;
+   }
 
    /** Lays this screen out inside a parent screen's area. */
-   void embed(Screen host, int x, int y, int h) {
+   void embed(Screen host, int x, int y, int h, int right) {
       this.embedded = true;
       this.embedX = x;
       this.embedY = y;
       this.embedH = h;
+      this.embedRight = right;
       this.width = host.width;
       this.height = host.height;
       this.init();
@@ -141,7 +159,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
       this.listH = Math.min(this.contentH, maxList);
       this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
-      int card = this.embedded ? 0 : this.cardWidth();
+      int card = this.shownCard();
       int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
       this.px = (this.width - total) / 2;
       this.py = (this.height - this.panelH) / 2;
@@ -254,7 +272,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.buttons.tickHover(false);
       this.buttons.draw(g);
 
-      int card = this.embedded ? 0 : this.cardWidth();
+      int card = this.shownCard();
       if (card > 0) {
          this.panelBackdrop(g, this.cardX, this.py, card, this.panelH);
          this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);

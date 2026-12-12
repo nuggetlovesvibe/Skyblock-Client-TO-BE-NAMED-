@@ -46,7 +46,13 @@
 		"customnames.FontNamesMixin",
 		"cape.CapeLayerMixin",
 		"armorhider.ArmorHiderMixin",
-		"playerscale.LivingEntityRendererMixin"
+		"playerscale.LivingEntityRendererMixin",
+		"norecipebook.RecipeBookHideMixin",
+		"scoreboard.SidebarMixin",
+		"galaxyhand.GalaxyBodyMixin",
+		"custominventory.ScreenBackgroundMixin",
+		"custominventory.GuiBlitMixin",
+		"custominventory.ContainerLabelsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
