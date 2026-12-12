@@ -16,6 +16,7 @@ public class EtherwarpScreen extends VibeScreen {
       this.rows.add(new Toggle("Enabled", EtherwarpOverlay.INSTANCE::isEnabled, EtherwarpOverlay.INSTANCE::setEnabled));
       this.rows.add(new Header("Box"));
       this.rows.add(new Toggle("Show guess", () -> c.showGuess, v -> c.showGuess = v));
+      this.rows.add(new Toggle("Show without crouching (AOTV only)", () -> c.aotvUncrouched, v -> c.aotvUncrouched = v));
       this.rows.add(new Toggle("Show when it fails", () -> c.showFailed, v -> c.showFailed = v));
       this.rows.add(new ColorPicker("Success color", () -> c.successColor, v -> c.successColor = v));
       this.rows.add(new ColorPicker("Fail color", () -> c.failColor, v -> c.failColor = v));

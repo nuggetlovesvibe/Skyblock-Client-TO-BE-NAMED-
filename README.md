@@ -31,7 +31,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Player Display (`playerdisplay`) | Visual | Hide armor/food/hearts/XP and Hypixel's action bar stats, and show health, mana, overflow mana, defense, vitality, effective health and speed as movable HUDs (Edit GUI). Port of Odin (odtheking), BSD-3-Clause. |
 | Chat Commands (`chatcommands`) | Misc | Answers `!` commands in party, guild, private and co-op chat: `!warp`, `!kick`, `!pt`, `!cf`, `!8ball`, `!dice`, `!coords`, `!tps`, `!ping`, `!f7`/`!m7`/`!t5` queue, `!dt` and more. Optional chat emotes. Port of Odin (odtheking), BSD-3-Clause. |
 | Command Keybinds (`commandkeybinds`) | Misc | Keys for /pets, /storage, armor and equipment wardrobe, /loadout, /stats, dungeon hub warp and /potionbag. Bind them in the module screen. Port of Odin (odtheking), BSD-3-Clause. |
-| Etherwarp Overlay (`etherwarp`) | Combat | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
+| Etherwarp Overlay (`etherwarp`) | Combat | Box where your Etherwarp will land, green if it works and red if not, with styles, through-walls, an optional AOTV preview without crouching, and a custom warp sound. Port of Odin (odtheking, traversal by Bloom), BSD-3-Clause. |
 | Corpse ESP (`corpseesp`) | Mining | Glows Lapis, Tungsten, Umber and Vanguard corpses in Glacite Mineshafts through walls, with per-type colors and a name and distance label. |
 | Slot Binding (`slotbinding`) | Misc | Press the bind key (R) on an inventory slot and a hotbar slot to link them, then shift-click either to swap. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Item Rarity (`itemrarity`) | Visual | Draws each item's rarity color behind its slot in menus and on the hotbar (filled, outline or circle). Port of NoammAddons (Noamm9), CC0-1.0. |
@@ -58,6 +58,8 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. Port of NoammAddons' Enchant Colors, CC0-1.0; enchant data from the SkyHanni-REPO. |
 | Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. Port of quoi!'s Ability Alert, GPL-3.0. |
 | Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
+| Custom Break Sounds (`breaksounds`) | Mining | Replace (or mute) block break sounds with a preset or any sound id, with volume, pitch and a nearby-only option. |
+| Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. Detection follows SkyHanni; flare textures come from SkyHanni-REPO. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

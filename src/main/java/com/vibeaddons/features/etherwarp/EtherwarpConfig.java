@@ -9,6 +9,8 @@ public final class EtherwarpConfig {
    public boolean showGuess = true;
    public int successColor = Colors.GREEN;
    public boolean showFailed = true;
+   /** Show the box without crouching while holding an Aspect of the Void. */
+   public boolean aotvUncrouched = false;
    public int failColor = Colors.RED;
    /** 0 = filled, 1 = outline, 2 = filled and outline. */
    public int style = 2;

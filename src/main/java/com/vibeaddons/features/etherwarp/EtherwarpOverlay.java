@@ -145,8 +145,13 @@ public final class EtherwarpOverlay extends Feature {
          return;
       }
       boolean conduit = "ETHERWARP_CONDUIT".equals(data.getStringOr("id", ""));
+      // Optional preview while standing: only with an Aspect of the Void, traced as if you were crouching.
+      boolean standingPreview = false;
       if (!player.isShiftKeyDown() && !conduit) {
-         return;
+         if (!c.aotvUncrouched || !"ASPECT_OF_THE_VOID".equals(data.getStringOr("id", ""))) {
+            return;
+         }
+         standingPreview = true;
       }
       double distance = 57.0 + data.getIntOr("tuned_transmission", 0);
       // Position and look for this frame: the camera moves every frame, the tick position only 20 times a second,
@@ -160,6 +165,9 @@ public final class EtherwarpOverlay extends Feature {
       } else {
          pos = player.getPosition(pt);
          sneaking = player.isCrouching();
+      }
+      if (standingPreview) {
+         sneaking = true;
       }
       double eye = player.getPose() == Pose.SWIMMING ? 0.4 : sneaking ? 1.27 : 1.62;
       Vec3 start = pos.add(0.0, eye, 0.0);
