@@ -46,3 +46,19 @@ jar {
 		rename { "${it}_vibe-addons" }
 	}
 }
+
+// TEMP: list RenderTypes methods
+tasks.register('dumpRenderTypes') {
+	doLast {
+		def jars = sourceSets.main.compileClasspath.files.findAll { it.name.contains('minecraft') }
+		jars.each { j ->
+			def zip = new java.util.zip.ZipFile(j)
+			if (zip.getEntry('net/minecraft/client/renderer/rendertype/RenderTypes.class') != null) {
+				def out = new ByteArrayOutputStream()
+				exec { commandLine 'javap', '-cp', j.absolutePath, 'net.minecraft.client.renderer.rendertype.RenderTypes'; standardOutput = out; ignoreExitValue = true }
+				out.toString().readLines().findAll { it.contains('armor') || it.contains('entityCutout') || it.contains('entityTranslucent') }.each { println "RT>> " + it }
+			}
+		}
+	}
+}
+compileJava.dependsOn dumpRenderTypes

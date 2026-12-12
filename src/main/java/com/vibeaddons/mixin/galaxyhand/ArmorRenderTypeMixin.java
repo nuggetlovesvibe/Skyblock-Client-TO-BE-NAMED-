@@ -25,7 +25,7 @@ public class ArmorRenderTypeMixin {
    @Inject(method = "armorCutoutNoCull", at = @At("HEAD"), cancellable = true, require = 0)
    private static void vibe$galaxyArmor(Identifier tex, CallbackInfoReturnable<RenderType> cir) {
       if (vibe$galaxyBodies()) {
-         cir.setReturnValue(RenderTypes.entityCutoutNoCull(tex));
+         cir.setReturnValue(RenderTypes.entityCutout(tex));
       }
    }
 
