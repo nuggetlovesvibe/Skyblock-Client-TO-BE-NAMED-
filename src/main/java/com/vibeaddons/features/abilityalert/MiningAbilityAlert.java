@@ -373,7 +373,9 @@ public final class MiningAbilityAlert extends Feature {
    private String[] parts(boolean preview) {
       String name = this.ability.isEmpty() ? (preview ? "Mining Speed Boost" : "Pickaxe Ability") : this.ability;
       int left = preview && this.ability.isEmpty() ? 42 : this.remaining();
-      return new String[]{c().showName ? name + ": " : "", left == 0 ? "READY" : left + "s"};
+      // No ability seen yet (tab widget off, not used yet): state is unknown, not ready.
+      String state = left > 0 ? left + "s" : !preview && this.ability.isEmpty() ? "?" : "READY";
+      return new String[]{c().showName ? name + ": " : "", state};
    }
 
    private int[] size() {
