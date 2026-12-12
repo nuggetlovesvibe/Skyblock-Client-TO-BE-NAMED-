@@ -35,7 +35,7 @@ public final class GalaxyData {
          mc.gui.setScreen(new GalaxyScreen(null));
       }
 
-      if (!GalaxyHandFeature.INSTANCE.isEnabled()) {
+      if (!GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxySync.anyOthers()) {
          return;
       }
 

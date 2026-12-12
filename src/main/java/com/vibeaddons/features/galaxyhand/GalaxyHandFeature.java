@@ -28,6 +28,7 @@ public final class GalaxyHandFeature extends Feature {
    @Override
    public void init() {
       GalaxySettings.get();
+      GalaxySync.init();
       this.whitelistKey = KeyMappingHelper.registerKeyMapping(
          new KeyMapping("key.vibeaddons.galaxyhand.whitelist", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
       this.menuKey = KeyMappingHelper.registerKeyMapping(
@@ -47,6 +48,11 @@ public final class GalaxyHandFeature extends Feature {
             GalaxyData.requestOpenMenu();
             return 1;
          })));
+   }
+
+   @Override
+   protected void onToggle(boolean enabled) {
+      GalaxySync.share();
    }
 
    @Override
