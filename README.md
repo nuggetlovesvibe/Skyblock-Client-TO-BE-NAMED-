@@ -61,6 +61,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Custom Break Sounds (`breaksounds`) | Mining | Replace, mute or keep block break sounds and the mining (digging) sound, with a preset or any sound id, volume, pitch, nearby-only and a sound-name debug option. |
 | Sound Toggles (`soundtoggles`) | Misc | Mute every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. |
 | Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare, Will-o'-wisp or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. Detection follows SkyHanni; flare textures come from SkyHanni-REPO. |
+| Arrows (`arrows`) | Combat | HUD with your selected arrow type and how many are left in your quiver, plus a centre-screen popup and sound when the count drops below a threshold you set. Quiver patterns follow SkyHanni. |
 | DPS Meter (`dps`) | Combat | Damage per second from the damage numbers around you, with peak, total and fight time, as a bubble or a simple HUD. |
 | Break Ticks (`breakticks`) | Mining | Ticks (and ms) to break the block you look at from your tab-list mining speed, plus a swipe countdown for ping gliding that starts when you start breaking and hits 0 when you can move to the next block. |
 | Profit Tracker (`profittracker`) | Misc | Counts items gained in your inventory and sacks, prices them with Bazaar / lowest BIN, and shows total and profit per hour. |
