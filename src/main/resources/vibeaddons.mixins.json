@@ -23,6 +23,7 @@
 		"chatpeek.HudChatMixin",
 		"chatpeek.ChatHeightMixin",
 		"core.PacketProcessorMixin",
+		"core.PingMonitorMixin",
 		"fonts.StyleFontMixin",
 		"itemanimations.AvatarRendererMixin",
 		"itemanimations.FishingHookRendererMixin",

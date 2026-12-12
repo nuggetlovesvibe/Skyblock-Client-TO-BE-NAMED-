@@ -3,7 +3,7 @@ package com.vibeaddons.core.util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
-import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+import net.minecraft.util.Util;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
@@ -16,7 +16,7 @@ public final class ServerStats {
    private static long prevTime;
    private static float tps = 20.0F;
    /** Measured round trip in ms (-1 until the first reply). Hypixel's tab list latency is useless (often 1ms). */
-   private static int measuredPing = -1;
+   private static volatile int measuredPing = -1;
    private static long lastPingSent;
 
    private ServerStats() {
@@ -29,20 +29,13 @@ public final class ServerStats {
             measuredPing = -1;
             return;
          }
-         long now = System.currentTimeMillis();
+         long now = Util.getMillis();
          if (now - lastPingSent >= 2000L) {
             lastPingSent = now;
             mc.getConnection().send(new ServerboundPingRequestPacket(now));
          }
       });
       PacketHooks.register(packet -> {
-         if (packet instanceof ClientboundPongResponsePacket pong) {
-            long rtt = System.currentTimeMillis() - pong.time();
-            if (rtt >= 0 && rtt < 60000) {
-               measuredPing = measuredPing < 0 ? (int)rtt : Math.round(measuredPing * 0.6F + rtt * 0.4F);
-            }
-            return false;
-         }
          if (packet instanceof ClientboundSetTimePacket) {
             long now = System.currentTimeMillis();
             if (prevTime != 0L) {
@@ -79,6 +72,15 @@ public final class ServerStats {
          sum += LOG[i];
       }
       return "Current: " + f(tps) + " (max/min/avg) " + f(max) + "/" + f(min) + "/" + f(sum / count);
+   }
+
+   /** A pong came back carrying the Util.getMillis() time we (or the debug ping chart) sent. */
+   public static void onPong(long sentAt) {
+      long rtt = Util.getMillis() - sentAt;
+      if (rtt >= 0 && rtt < 60000) {
+         int prev = measuredPing;
+         measuredPing = prev < 0 ? (int)rtt : Math.round(prev * 0.6F + rtt * 0.4F);
+      }
    }
 
    public static int ping() {

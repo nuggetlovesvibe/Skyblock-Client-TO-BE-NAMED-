@@ -23,6 +23,8 @@ public final class ChatPeek extends Feature {
       public boolean scroll = true;
       /** Grow the chat to the full screen height while peeking. */
       public boolean fullHeight = true;
+      /** How tall the peeked chat is, in % of the screen height (100 = up to the top). */
+      public int heightPercent = 100;
    }
 
    private static Config config;
@@ -97,6 +99,10 @@ public final class ChatPeek extends Feature {
       return c().fullHeight;
    }
 
+   public static int heightPercent() {
+      return Math.max(10, Math.min(100, c().heightPercent));
+   }
+
    /** Scroll while peeking: returns true if the scroll was used. */
    public static boolean scroll(double amount) {
       if (!peeking() || !c().scroll || amount == 0.0) {
@@ -115,7 +121,8 @@ public final class ChatPeek extends Feature {
             this.rows.add(new Toggle("Enabled", ChatPeek.INSTANCE::isEnabled, ChatPeek.INSTANCE::setEnabled));
             this.rows.add(new Keybind("Peek key", key));
             this.rows.add(new Dropdown("Key mode", MODES, () -> c.mode, v -> c.mode = v));
-            this.rows.add(new Toggle("Full-height chat while peeking", () -> c.fullHeight, v -> c.fullHeight = v));
+            this.rows.add(new Toggle("Taller chat while peeking", () -> c.fullHeight, v -> c.fullHeight = v));
+            this.rows.add(new Slider("Peek height", 10.0, 100.0, 5.0, () -> c.heightPercent, v -> c.heightPercent = (int)Math.round(v), v -> Math.round(v) + "% of screen"));
             this.rows.add(new Toggle("Scroll chat while peeking", () -> c.scroll, v -> c.scroll = v));
          }
 
