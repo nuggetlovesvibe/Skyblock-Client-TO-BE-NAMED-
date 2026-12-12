@@ -91,6 +91,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.petdisplay.PetDisplay.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.commissionhud.CommissionHud.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 

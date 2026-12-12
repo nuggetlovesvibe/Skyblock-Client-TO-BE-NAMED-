@@ -44,6 +44,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Custom Names (`customnames`) | Visual | Names set on the Vibe dashboard (colours, `&#hex`, 2–3 colour gradients, styles) replace usernames in chat, tab, scoreboard, menus and above heads for everyone using the mod. Refreshes every 5 minutes. |
 | Player Scale (`playerscale`) | Visual | Make your player wider, taller, deeper or smaller (0.1x to 3x on each axis) and spin at a set speed. Synced through the Vibe API so other Vibe Addons users see it within a minute; "Show other players' scale" turns theirs off for you. |
 | Music Display (`musicdisplay`) | Misc | Shows the song playing on your PC (Spotify, YouTube in a browser, Apple Music, anything in the Windows media flyout): album cover, song, artist, progress bar, time played and time left. Optional separate Lyrics HUD with synced lyrics from LRCLIB (lrclib.net), with a timing offset. Both move in Edit GUI. Windows only (reads the media controls through a small PowerShell helper). |
+| Commissions HUD (`commissionhud`) | Mining | Your commissions and their progress as a movable HUD (Edit GUI). Panel style (icons, animated bars, grid or column) or plain Text, Text + Bars and Compact styles. Reads the tab list, updates instantly from the Royal Pigeon menu when you claim, and marks commissions done from chat. Shows in the Glacite areas by default. Port of MiningQOL's Commission HUD, CC0-1.0. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 
