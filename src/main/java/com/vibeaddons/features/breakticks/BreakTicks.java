@@ -393,8 +393,11 @@ public final class BreakTicks extends Feature {
    }
 
    private int[] size(boolean preview) {
+      return size(this.lines(preview));
+   }
+
+   private static int[] size(List<String[]> ls) {
       Font f = Minecraft.getInstance().font;
-      List<String[]> ls = this.lines(preview);
       int w = 0;
       for (String[] l : ls) {
          w = Math.max(w, Fonts.width(f, l[0] + l[1]));
@@ -405,12 +408,14 @@ public final class BreakTicks extends Feature {
    private void draw(GuiGraphicsExtractor g, boolean preview) {
       Config c = c();
       Font f = Minecraft.getInstance().font;
-      int[] sz = this.size(preview);
+      // Lines are built once per draw, not once for the size and again to draw.
+      List<String[]> ls = this.lines(preview);
+      int[] sz = size(ls);
       if (c.background || HudStyle.wabi()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
-      for (String[] l : this.lines(preview)) {
+      for (String[] l : ls) {
          int x = HudStyle.padX();
          if (!l[0].isEmpty()) {
             text(g, f, l[0], x, y, Colors.argb(c.nameColor), c.textShadow);

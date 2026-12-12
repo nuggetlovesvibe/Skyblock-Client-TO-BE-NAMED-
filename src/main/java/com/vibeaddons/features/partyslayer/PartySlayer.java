@@ -40,6 +40,11 @@ import net.minecraft.world.phys.Vec3;
 public final class PartySlayer extends Feature {
    public static final PartySlayer INSTANCE = new PartySlayer();
    private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by: (\\w{1,16})");
+   /** "Boss ([IVX]+)" per boss name, compiled on first use instead of on every name-tag check. */
+   private static final java.util.Map<String, Pattern> TIER = new java.util.concurrent.ConcurrentHashMap<>();
+   /** extraNames split once per edit instead of once per armour stand per scan. */
+   private static String extraSplitFor;
+   private static String[] extraSplit = new String[0];
    private static final String[] BOSSES = {
       "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
       "Inferno Demonlord", "Riftstalker Bloodfiend", "Bloodfiend"
@@ -127,7 +132,11 @@ public final class PartySlayer extends Feature {
             }
          }
       }
-      for (String n : c.extraNames.split("[,\\s]+")) {
+      if (!c.extraNames.equals(extraSplitFor)) {
+         extraSplit = c.extraNames.split("[,\\s]+");
+         extraSplitFor = c.extraNames;
+      }
+      for (String n : extraSplit) {
          if (!n.isEmpty() && n.equalsIgnoreCase(name)) {
             return true;
          }
@@ -186,7 +195,7 @@ public final class PartySlayer extends Feature {
             for (String b : BOSSES) {
                int i = n.indexOf(b);
                if (i >= 0) {
-                  Matcher tier = Pattern.compile(Pattern.quote(b) + " ([IVX]+)").matcher(n);
+                  Matcher tier = TIER.computeIfAbsent(b, k -> Pattern.compile(Pattern.quote(k) + " ([IVX]+)")).matcher(n);
                   return tier.find() ? b + " " + tier.group(1) : b;
                }
             }

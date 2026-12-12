@@ -67,6 +67,8 @@ public final class DeployableTimer extends Feature {
    public static final DeployableTimer INSTANCE = new DeployableTimer();
    private static final String SKULLS_URL = "https://raw.githubusercontent.com/SkyHanniStudios/SkyHanni-REPO/main/constants/Skulls.json";
    private static final Pattern TEXTURE_HASH = Pattern.compile("texture/([0-9a-fA-F]+)");
+   /** hashOf() per skin value: each scan decoded and regex-searched every skull armour stand in range. "" = no hash. Also used by the skull loader thread. */
+   private static final Map<String, String> HASHES = new java.util.concurrent.ConcurrentHashMap<>();
    private static final int FLARE_LIFE_SEC = 180;
 
    /** Known deployables, strongest first. Name-based ones are matched on the armor stand's name, flares by skull. */
@@ -268,6 +270,19 @@ public final class DeployableTimer extends Feature {
    }
 
    private static String hashOf(String base64) {
+      String hit = HASHES.get(base64);
+      if (hit == null) {
+         String h = decodeHash(base64);
+         hit = h == null ? "" : h;
+         if (HASHES.size() > 512) {
+            HASHES.clear();
+         }
+         HASHES.put(base64, hit);
+      }
+      return hit.isEmpty() ? null : hit;
+   }
+
+   private static String decodeHash(String base64) {
       try {
          String json = new String(Base64.getDecoder().decode(base64.trim()), StandardCharsets.UTF_8);
          Matcher m = TEXTURE_HASH.matcher(json);
@@ -348,9 +363,12 @@ public final class DeployableTimer extends Feature {
    }
 
    private int[] size() {
+      return size(this.lines(true));
+   }
+
+   private static int[] size(List<String[]> ls) {
       Font f = Minecraft.getInstance().font;
       int w = 0;
-      List<String[]> ls = this.lines(true);
       for (String[] l : ls) {
          w = Math.max(w, Fonts.width(f, l[0] + l[1]));
       }
@@ -361,14 +379,8 @@ public final class DeployableTimer extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       List<String[]> ls = this.lines(preview);
-      int[] sz = this.size();
-      if (!preview) {
-         int w = 0;
-         for (String[] l : ls) {
-            w = Math.max(w, Fonts.width(f, l[0] + l[1]));
-         }
-         sz = new int[]{w + HudStyle.padX() * 2, HudStyle.lineBoxH() + (ls.size() - 1) * 10};
-      }
+      // Same box either way: the preview size is measured from the preview lines, which ls already is.
+      int[] sz = size(ls);
       if (c.background || HudStyle.wabi()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
