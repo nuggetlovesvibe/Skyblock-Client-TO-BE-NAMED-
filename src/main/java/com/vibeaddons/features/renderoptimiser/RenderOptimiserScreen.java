@@ -16,6 +16,7 @@ public class RenderOptimiserScreen extends VibeScreen {
       this.rows.add(new Toggle("Disable text shadow", () -> c.disableTextShadow, v -> c.disableTextShadow = v));
       this.rows.add(new Toggle("Container text shadow", () -> c.containerTextShadow, v -> c.containerTextShadow = v));
       this.rows.add(new Slider("Container dim", 0.0, 100.0, 1.0, () -> c.containerDim, v -> c.containerDim = (int)Math.round(v), v -> Math.round(v) + "%"));
+      this.rows.add(new Toggle("Hide potion effects in inventory", () -> c.hideInventoryEffects, v -> c.hideInventoryEffects = v));
       this.rows.add(new Header("World"));
       this.rows.add(new Toggle("Disable fog", () -> c.disableFog, v -> c.disableFog = v));
       this.rows.add(new Toggle("Full bright", () -> c.fullBright, v -> c.fullBright = v));
@@ -52,6 +53,7 @@ public class RenderOptimiserScreen extends VibeScreen {
       c.hideFire = d.hideFire;
       c.hideParticles = d.hideParticles;
       c.hidePotionBubbles = d.hidePotionBubbles;
+      c.hideInventoryEffects = d.hideInventoryEffects;
       c.hideSoulWeaver = d.hideSoulWeaver;
       c.hideHealerFairy = d.hideHealerFairy;
       c.hideHealerOrbs = d.hideHealerOrbs;

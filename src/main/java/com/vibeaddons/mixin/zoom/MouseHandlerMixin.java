@@ -1,0 +1,39 @@
+package com.vibeaddons.mixin.zoom;
+
+import com.vibeaddons.features.chatpeek.ChatPeek;
+import com.vibeaddons.features.zoom.Zoom;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Scroll wheel for Zoom and Chat Peek (instead of changing hotbar slot), and slower mouse while zoomed. */
+@Mixin(MouseHandler.class)
+public class MouseHandlerMixin {
+   @Shadow @Final private Minecraft minecraft;
+
+   @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+   private void vibe$scroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
+      if (window != this.minecraft.getWindow().handle() || this.minecraft.gui.screen() != null || this.minecraft.player == null) {
+         return;
+      }
+      if (Zoom.scroll(yOffset) || ChatPeek.scroll(yOffset)) {
+         ci.cancel();
+      }
+   }
+
+   @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)
+   private double vibe$turnX(double x) {
+      return x * Zoom.sensitivity();
+   }
+
+   @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 1)
+   private double vibe$turnY(double y) {
+      return y * Zoom.sensitivity();
+   }
+}
