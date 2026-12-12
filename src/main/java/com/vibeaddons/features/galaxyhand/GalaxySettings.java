@@ -49,6 +49,8 @@ public final class GalaxySettings {
    public float vaporSpeed = 1.0F;
    public float vaporOpacity = 0.35F;
    public float galaxyOpacity = 1.0F;
+   /** Galaxy on your whole character (seen in F5), not just the hand. */
+   public boolean wholeBody = false;
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static GalaxySettings instance;
 
@@ -108,6 +110,7 @@ public final class GalaxySettings {
       this.vaporSpeed = o.vaporSpeed;
       this.vaporOpacity = o.vaporOpacity;
       this.galaxyOpacity = o.galaxyOpacity;
+      this.wholeBody = o.wholeBody;
    }
 
    public void clamp() {

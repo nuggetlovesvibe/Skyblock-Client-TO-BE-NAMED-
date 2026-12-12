@@ -12,6 +12,10 @@ public final class CommissionHudConfig {
    /** Index into {@link CommissionHud#LAYOUTS}: Grid (two per row) or Column. Panel style only. */
    public int layout = 0;
    public boolean background = true;
+   /** Background opacity, 0-100 (all styles). */
+   public int opacity = 88;
+   public boolean outline = true;
+   public boolean textShadow = true;
    /** Keep the HUD drawn on top of the Royal Pigeon Commissions menu, so claims show as they happen. */
    public boolean showOverMenus = true;
    /** Only show in the Glacite areas (Base Camp, Tunnels, Lake, Mineshafts), like MiningQOL. Off = anywhere in SkyBlock. */

@@ -67,6 +67,8 @@ public final class EtherwarpOverlay extends Feature {
    private static final int OBSTRUCTS = 4;
    private static final int STAND_SHIFT = 3;
    private static int[] flags;
+   private static Result lastResult;
+   private static long lastResultAt;
 
    private EtherwarpOverlay() {
       super("etherwarp", "Etherwarp Overlay", "Shows where your Etherwarp will land and whether it will work", Category.COMBAT, false);
@@ -147,20 +149,34 @@ public final class EtherwarpOverlay extends Feature {
          return;
       }
       double distance = 57.0 + data.getIntOr("tuned_transmission", 0);
+      // Position and look for this frame: the camera moves every frame, the tick position only 20 times a second,
+      // which made the box jump around while turning or walking.
+      float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
       Vec3 pos;
       boolean sneaking;
       if (c.serverPosition) {
          pos = new Vec3(player.xLast, player.yLast, player.zLast);
          sneaking = player.getLastSentInput().shift();
       } else {
-         pos = player.position();
+         pos = player.getPosition(pt);
          sneaking = player.isCrouching();
       }
       double eye = player.getPose() == Pose.SWIMMING ? 0.4 : sneaking ? 1.27 : 1.62;
       Vec3 start = pos.add(0.0, eye, 0.0);
-      Vec3 end = start.add(player.getLookAngle().scale(distance));
+      Vec3 end = start.add(player.getViewVector(pt).scale(distance));
       Result r = traverse(mc.level, start, end);
-      if (r == null || r.pos == null || !r.success && !c.showFailed) {
+      long now = System.currentTimeMillis();
+      if (r == null || r.pos == null) {
+         // Keep the last box for a moment instead of blinking out for a single frame.
+         if (lastResult == null || now - lastResultAt > 120L) {
+            return;
+         }
+         r = lastResult;
+      } else {
+         lastResult = r;
+         lastResultAt = now;
+      }
+      if (!r.success && !c.showFailed) {
          return;
       }
       AABB box = new AABB(r.pos);

@@ -34,11 +34,18 @@ public final class PetDisplay extends Feature {
    public static final PetDisplay INSTANCE = new PetDisplay();
 
    private static final Pattern LVL = Pattern.compile("^\\s*\\[Lvl (\\d+)]\\s+(?:\\[[^]]*]\\s+)?(.+?)\\s*$");
-   private static final Pattern SUMMON = Pattern.compile("^You summoned your (.+?)!$");
-   private static final Pattern DESPAWN = Pattern.compile("^You despawned your (.+?)!$");
-   private static final Pattern AUTOPET = Pattern.compile("^Autopet equipped your \\[Lvl (\\d+)] (.+?)! VIEW RULE");
+   private static final Pattern SUMMON = Pattern.compile("You summoned your (?:\\[Lvl (\\d+)]\\s+)?(.+?)!");
+   private static final Pattern DESPAWN = Pattern.compile("You despawned your (.+?)!");
+   private static final Pattern AUTOPET = Pattern.compile("Autopet equipped your \\[Lvl (\\d+)] (.+?)!");
    private static final Pattern LEVEL_UP = Pattern.compile("^Your (.+?) leveled up to level (\\d+)!$");
    private static final String SAMPLE = "§6Golden Dragon";
+   /** After chat names a new pet, the tab list keeps showing the old one for a few seconds: ignore it meanwhile. */
+   private static final long TAB_HOLD_MS = 6000L;
+   private static final java.util.Comparator<PlayerInfo> TAB_ORDER = java.util.Comparator
+      .comparingInt((PlayerInfo info) -> info.getGameMode() == net.minecraft.world.level.GameType.SPECTATOR ? 1 : 0)
+      .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
+      .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
+   private static long chatChangeAt;
 
    private int tick;
 
@@ -104,12 +111,12 @@ public final class PetDisplay extends Feature {
          }
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (!this.isEnabled() || mc.player == null || ++this.tick % 20 != 0) {
+         if (!this.isEnabled() || mc.player == null || ++this.tick % 10 != 0) {
             return;
          }
-         if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && s.getTitle().getString().startsWith("Pets")) {
+         if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && Skyblock.strip(s.getTitle().getString()).startsWith("Pets")) {
             scanMenu(s);
-         } else if (Skyblock.inSkyblock()) {
+         } else if (Skyblock.inSkyblock() && System.currentTimeMillis() - chatChangeAt > TAB_HOLD_MS) {
             scanTab(mc);
          }
       });
@@ -159,17 +166,26 @@ public final class PetDisplay extends Feature {
       return color + name;
    }
 
+   /** Pet name without trailing skin/held-item symbols such as " ✦". */
+   private static String cleanName(String name) {
+      return name.replaceAll("[^A-Za-z0-9')\\]]+$", "").trim();
+   }
+
    private static void onChat(Component message) {
       String plain = Skyblock.strip(message.getString()).trim();
       Matcher m;
       if ((m = AUTOPET.matcher(plain)).find()) {
-         set(colored(ItemData.formatted(message), m.group(2)), Integer.parseInt(m.group(1)));
-      } else if ((m = SUMMON.matcher(plain)).matches()) {
-         String name = m.group(1);
+         chatChangeAt = System.currentTimeMillis();
+         set(colored(ItemData.formatted(message), cleanName(m.group(2))), Integer.parseInt(m.group(1)));
+      } else if ((m = SUMMON.matcher(plain)).find()) {
+         chatChangeAt = System.currentTimeMillis();
+         String name = cleanName(m.group(2));
          PetDisplayConfig c = c();
-         // Keep the known level if it's the same pet.
-         set(colored(ItemData.formatted(message), name), Skyblock.strip(c.petName).equals(name) ? c.petLevel : -1);
-      } else if ((m = DESPAWN.matcher(plain)).matches()) {
+         // Level from the message if it has one, else keep the known level if it's the same pet.
+         int level = m.group(1) != null ? Integer.parseInt(m.group(1)) : Skyblock.strip(c.petName).equals(name) ? c.petLevel : -1;
+         set(colored(ItemData.formatted(message), name), level);
+      } else if ((m = DESPAWN.matcher(plain)).find()) {
+         chatChangeAt = System.currentTimeMillis();
          set("", -1);
       } else if ((m = LEVEL_UP.matcher(plain)).matches()) {
          PetDisplayConfig c = c();
@@ -184,18 +200,37 @@ public final class PetDisplay extends Feature {
       if (mc.getConnection() == null) {
          return;
       }
-      for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+      // In tab order (the player map is unordered), and only the line under the "Pet:" header.
+      java.util.List<PlayerInfo> infos = new java.util.ArrayList<>(mc.getConnection().getListedOnlinePlayers());
+      infos.sort(TAB_ORDER);
+      boolean underPet = false;
+      for (PlayerInfo p : infos) {
          Component name = p.getTabListDisplayName();
          if (name == null) {
             continue;
          }
          String plain = Skyblock.strip(name.getString());
-         if (!plain.contains("[Lvl ")) {
+         if (plain.trim().equals("Pet:")) {
+            underPet = true;
             continue;
+         }
+         if (!underPet) {
+            continue;
+         }
+         if (plain.trim().isEmpty() || !plain.startsWith(" ")) {
+            // End of the Pet widget without a pet line: no pet summoned.
+            if (plain.contains("No pet")) {
+               set("", -1);
+            }
+            return;
          }
          Matcher m = LVL.matcher(plain);
          if (m.matches()) {
-            set(colored(ItemData.formatted(name), m.group(2)), Integer.parseInt(m.group(1)));
+            set(colored(ItemData.formatted(name), cleanName(m.group(2))), Integer.parseInt(m.group(1)));
+            return;
+         }
+         if (plain.contains("No pet")) {
+            set("", -1);
             return;
          }
       }

@@ -57,6 +57,8 @@ public final class Theme {
       public boolean smooth = true;
       public boolean descriptions = true;
       public boolean categoryCounts = true;
+      /** The little symbols next to each category / tab name. */
+      public boolean categoryIcons = true;
    }
 
    private static Config config;

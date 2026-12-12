@@ -20,9 +20,12 @@ public class CommissionHudScreen extends VibeScreen {
          c.style = v;
          this.rebuild();
       }));
+      this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
+      this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+      this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
+      this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       if (c.style == CommissionHud.STYLE_PANEL) {
          this.rows.add(new Dropdown("Layout", CommissionHud.LAYOUTS, () -> c.layout, v -> c.layout = v));
-         this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
       } else {
          this.rows.add(new Toggle("Show header", () -> c.showHeader, v -> c.showHeader = v));
          this.rows.add(new Toggle("Progress colours", () -> c.progressColors, v -> c.progressColors = v));

@@ -63,7 +63,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
       this.wx = (this.width - this.ww) / 2;
       this.wy = (this.height - this.wh) / 2;
       this.listTop = this.wy + TOP_H + SUB_H + 4;
-      this.listH = this.wh - TOP_H - SUB_H - 4 - 30;
+      this.listH = this.wh - TOP_H - SUB_H - 4 - 50;
       this.refresh();
       this.focus(focused);
    }
@@ -95,6 +95,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
       return new int[]{this.wx + 8, this.wy + this.wh - 24, LIST_W - 16, 16};
    }
 
+   private int[] updateBox() {
+      return new int[]{this.wx + 8, this.wy + this.wh - 44, LIST_W - 16, 16};
+   }
+
    private int[] settingsBox() {
       return new int[]{this.wx + this.ww - 26, this.wy + 6, 18, 16};
    }
@@ -109,6 +113,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    /** Shows a module's settings inside the right panel (or just its description when it has none). */
    private void focus(Feature fe) {
+      this.focus(fe, false);
+   }
+
+   private void focus(Feature fe, boolean clicked) {
       if (this.embed != null) {
          this.embed.save();
       }
@@ -117,7 +125,17 @@ public class VibeTabsScreen extends VibeBaseScreen {
       Screen s = fe == null ? null : fe.createSettingsScreen(this);
       if (s instanceof VibeScreen vs) {
          int top = this.wy + TOP_H + SUB_H + 30;
-         vs.embed(this, this.wx + LIST_W + 12, top, this.wy + this.wh - 6 - top);
+         int x = this.wx + LIST_W + 12;
+         int right = this.wx + this.ww - 8;
+         if (vs.cardWouldNotFit(x, right)) {
+            if (!clicked || this.minecraft == null) {
+               return;
+            }
+            // Screens with a side card (cape wardrobe, galaxy preview) need the room: open them full size.
+            this.minecraft.gui.setScreen(s);
+            return;
+         }
+         vs.embed(this, x, top, this.wy + this.wh - 6 - top, right);
          this.embed = vs;
       }
    }
@@ -144,18 +162,21 @@ public class VibeTabsScreen extends VibeBaseScreen {
       Category[] cats = Category.values();
       this.tabBoxes.clear();
       int avail = this.ww - 50;
+      boolean icons = Theme.get().categoryIcons;
+      int iconW = icons ? 11 : 0;
       int full = 0;
       for (Category c : cats) {
-         full += Fonts.width(f, c.displayName) + 26;
+         full += Fonts.width(f, c.displayName.toUpperCase(java.util.Locale.ROOT)) + 15 + iconW;
       }
-      boolean labels = full <= avail;
+      // Without icons the labels always show (squeezed if needed), since there's nothing else to click.
+      boolean labels = full <= avail || !icons;
       int total = 0;
       for (Category c : cats) {
-         total += (labels ? Fonts.width(f, c.displayName) + 22 : 18) + 4;
+         total += (labels ? Fonts.width(f, c.displayName.toUpperCase(java.util.Locale.ROOT)) + 11 + iconW : 18) + 4;
       }
       int tx = this.wx + Math.max(8, (this.ww - 30 - total) / 2);
       for (Category c : cats) {
-         int w = labels ? Fonts.width(f, c.displayName) + 22 : 18;
+         int w = labels ? Fonts.width(f, c.displayName.toUpperCase(java.util.Locale.ROOT)) + 11 + iconW : 18;
          int[] b = {tx, this.wy + 6, w, 16};
          this.tabBoxes.add(b);
          boolean sel = c == selected;
@@ -165,9 +186,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
          } else if (hov) {
             Draw.roundFill(g, b[0], b[1], b[2], b[3], r + 2, 0x14FFFFFF);
          }
-         Fonts.text(g, f, c.icon, tx + 6, b[1] + 4, sel ? Theme.accentLight() : c.color, false);
+         if (icons) {
+            Fonts.text(g, f, c.icon, tx + 6, b[1] + 4, sel ? Theme.accentLight() : c.color, false);
+         }
          if (labels) {
-            Fonts.text(g, f, c.displayName.toUpperCase(java.util.Locale.ROOT), tx + 17, b[1] + 4, sel ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+            Fonts.text(g, f, c.displayName.toUpperCase(java.util.Locale.ROOT), tx + 6 + iconW, b[1] + 4, sel ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
          }
          tx += w + 4;
       }
@@ -208,7 +231,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
          if (fe == focused) {
             Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, Theme.accent(0.18F));
          } else if (on) {
-            g.fill(this.wx + 4, y, this.wx + LIST_W - 2, y + ROW_H - 1, Theme.accent(0.08F));
+            Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, Theme.accent(0.16F));
          }
          if (i == hov) {
             Draw.roundFill(g, this.wx + 4, y, LIST_W - 6, ROW_H - 1, r, 0x16FFFFFF);
@@ -220,8 +243,13 @@ public class VibeTabsScreen extends VibeBaseScreen {
          while (name.length() > 1 && Fonts.width(f, name) > LIST_W - 26) {
             name = name.substring(0, name.length() - 1);
          }
-         Fonts.text(g, f, name, this.wx + 10, y + 4, on ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
-         Fonts.text(g, f, "›", this.wx + LIST_W - 12, y + 4, LABEL, false);
+         Fonts.text(g, f, name, this.wx + 10, y + 4, on ? 0xFFFFFFFF : 0xFF6E6E7A, false);
+         // Status dot: accent when on, hollow grey when off.
+         if (on) {
+            Draw.roundFill(g, this.wx + LIST_W - 13, y + 5, 6, 6, 3, Theme.accent());
+         } else {
+            Draw.roundOutline(g, this.wx + LIST_W - 13, y + 5, 6, 6, 3, 0xFF55555F);
+         }
       }
       // Full description after hovering a row for a second.
       Feature hf = hov >= 0 ? this.shown.get(hov) : null;
@@ -242,6 +270,8 @@ public class VibeTabsScreen extends VibeBaseScreen {
       }
       String edit = "+ Edit HUDs";
       Fonts.text(g, f, edit, eb[0] + (eb[2] - Fonts.width(f, edit)) / 2, eb[1] + 4, he ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+      int[] ub = this.updateBox();
+      VibeMenuScreen.drawUpdateButton(g, f, ub[0], ub[1], ub[2], ub[3], this.in(ub, mx, my));
       // Details.
       int dx = this.wx + LIST_W + 16;
       int dy = this.wy + TOP_H + SUB_H + 14;
@@ -345,6 +375,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
          this.minecraft.gui.setScreen(new MenuSettingsScreen(this));
          return true;
       }
+      if (this.in(this.updateBox(), mx, my)) {
+         VibeMenuScreen.clickUpdate();
+         return true;
+      }
       if (this.in(this.editBox(), mx, my)) {
          this.minecraft.gui.setScreen(new com.vibeaddons.core.hud.HudEditorScreen(this));
          return true;
@@ -361,7 +395,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
       }
       int row = this.rowAt(mx, my);
       if (row >= 0) {
-         this.focus(this.shown.get(row));
+         this.focus(this.shown.get(row), true);
          return true;
       }
       return false;

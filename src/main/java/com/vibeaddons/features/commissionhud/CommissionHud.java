@@ -6,6 +6,7 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.HudPos;
+import com.vibeaddons.core.hud.HudStyle;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Draw;
@@ -249,7 +250,8 @@ public final class CommissionHud extends Feature {
       for (List<Seg> line : lines) {
          maxWidth = Math.max(maxWidth, lineWidth(font, line));
       }
-      return new int[]{maxWidth, lines.size() * lineStep - LINE_GAP};
+      int h = lines.size() * lineStep - LINE_GAP;
+      return c.background ? new int[]{maxWidth + HudStyle.PAD_X * 2, h + HudStyle.PAD_Y * 2} : new int[]{maxWidth, h};
    }
 
    private static void draw(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
@@ -264,7 +266,10 @@ public final class CommissionHud extends Feature {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
       if (c.background) {
-         Draw.roundFill(g, 0, 0, sz[0], sz[1], RADIUS, 0xE014141B);
+         int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
+         Draw.roundFill(g, 0, 0, sz[0], sz[1], RADIUS, a << 24 | 0x14141B);
+      }
+      if (c.outline) {
          Draw.roundOutline(g, 0, 0, sz[0], sz[1], RADIUS, 0x552F2F45);
       }
       boolean column = c.layout == 1;
@@ -320,7 +325,7 @@ public final class CommissionHud extends Feature {
          Fonts.text(g, font, text, 0, 0, glow, false);
          g.pose().popMatrix();
       }
-      Fonts.text(g, font, text, 0, 0, color, false);
+      Fonts.text(g, font, text, 0, 0, color, c().textShadow);
       g.pose().popMatrix();
    }
 
@@ -330,14 +335,21 @@ public final class CommissionHud extends Feature {
       List<List<Seg>> lines = textLines(entries);
       boolean bars = c.style == STYLE_BARS;
       int lineStep = font.lineHeight + LINE_GAP + (bars ? TEXT_BAR_H + LINE_GAP : 0);
-      int maxWidth = size(entries)[0];
+      int[] sz = size(entries);
+      int maxWidth = sz[0];
+      g.pose().pushMatrix();
+      if (c.background) {
+         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline);
+         g.pose().translate(HudStyle.PAD_X, HudStyle.PAD_Y);
+         maxWidth -= HudStyle.PAD_X * 2;
+      }
       boolean headerLine = c.showHeader && c.style != STYLE_COMPACT;
       int y = 0;
       int entryIndex = 0;
       for (int i = 0; i < lines.size(); i++) {
          int x = 0;
          for (Seg s : lines.get(i)) {
-            Fonts.text(g, font, s.text, x, y, 0xFF000000 | s.rgb, true);
+            Fonts.text(g, font, s.text, x, y, 0xFF000000 | s.rgb, c.textShadow);
             x += Fonts.width(font, s.text);
          }
          boolean isHeader = headerLine && i == 0;
@@ -352,6 +364,7 @@ public final class CommissionHud extends Feature {
          }
          y += lineStep;
       }
+      g.pose().popMatrix();
    }
 
    private record Seg(String text, int rgb) {
