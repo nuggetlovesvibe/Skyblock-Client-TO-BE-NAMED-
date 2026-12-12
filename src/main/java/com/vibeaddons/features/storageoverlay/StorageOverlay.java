@@ -98,6 +98,11 @@ public final class StorageOverlay extends Feature {
          if (!this.takesOver(s)) {
             return false;
          }
+         int[] b = this.vanillaBtn;
+         if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
+            this.vanillaFor = new java.lang.ref.WeakReference<>(s);
+            return true;
+         }
          String key = this.pageAt(e.x(), e.y());
          if (key != null) {
             int n = Integer.parseInt(key.substring(1));
@@ -107,13 +112,18 @@ public final class StorageOverlay extends Feature {
       });
    }
 
+   /** Screen the user switched back to the normal Storage menu for (only that one; reopening shows the overlay again). */
+   private java.lang.ref.WeakReference<net.minecraft.client.gui.screens.Screen> vanillaFor = new java.lang.ref.WeakReference<>(null);
+   /** "Normal view" button bounds: x, y, w, h. */
+   private final int[] vanillaBtn = new int[4];
+
    private static String title(AbstractContainerScreen<?> s) {
       return Skyblock.strip(s.getTitle().getString()).trim();
    }
 
    /** The Storage menu is replaced by the full-screen storage GUI. */
    public boolean takesOver(net.minecraft.client.gui.screens.Screen screen) {
-      return this.isEnabled() && screen instanceof AbstractContainerScreen<?> s && title(s).equals("Storage");
+      return this.isEnabled() && screen != this.vanillaFor.get() && screen instanceof AbstractContainerScreen<?> s && title(s).equals("Storage");
    }
 
    private void capture(AbstractContainerScreen<?> s) {
@@ -241,6 +251,17 @@ public final class StorageOverlay extends Feature {
       Fonts.text(g, font, title, px + (panelW - Fonts.width(font, title)) / 2, py + 7, Theme.accent(), true);
       String hint = "Click a page to open it  •  Scroll to see more";
       Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, 0xFF8A8A96, false);
+      String nv = "Normal view";
+      int bw = Fonts.width(font, nv) + 12;
+      int bx = px + panelW - bw - 6;
+      int by = py + 5;
+      boolean bh = mx >= bx && mx < bx + bw && my >= by && my < by + 14;
+      Draw.roundFill(g, bx, by, bw, 14, 4, bh ? Theme.accent(0.45F) : 0x22FFFFFF);
+      Fonts.text(g, font, nv, bx + 6, by + 3, bh ? 0xFFFFFFFF : 0xFFC8C8D0, false);
+      this.vanillaBtn[0] = bx;
+      this.vanillaBtn[1] = by;
+      this.vanillaBtn[2] = bw;
+      this.vanillaBtn[3] = 14;
       this.viewTop = py + 32;
       this.viewBottom = py + ph - PAD;
       this.tiles.clear();

@@ -159,10 +159,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
       int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
       this.listH = Math.min(this.contentH, maxList);
       this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
-      int card = this.shownCard();
+      // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
+      int card = Math.max(this.shownCard(), this.cardWidth());
       int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
-      this.px = (this.width - total) / 2;
-      this.py = (this.height - this.panelH) / 2;
+      this.px = Math.max(4, (this.width - total) / 2);
+      int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
+      this.py = Math.max(4, (this.height - Math.min(fullH, 300)) / 2);
       if (this.embedded) {
          this.px = this.embedX;
          this.py = this.embedY;
