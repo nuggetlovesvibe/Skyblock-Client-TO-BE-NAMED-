@@ -46,3 +46,4 @@ jar {
 		rename { "${it}_vibe-addons" }
 	}
 }
+

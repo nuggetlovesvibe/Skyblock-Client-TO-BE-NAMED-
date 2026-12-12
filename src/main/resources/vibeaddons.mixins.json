@@ -3,6 +3,7 @@
 	"package": "com.vibeaddons.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"galaxyhand.ArmorRenderTypeMixin",
 		"galaxyhand.GameRendererMixin",
 		"galaxyhand.ItemInHandLayerMixin",
 		"galaxyhand.ItemInHandRendererMixin",

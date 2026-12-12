@@ -27,6 +27,15 @@ public final class GalaxyPreview {
       {{70.0, 54.0}, {92.0, 38.0}, {132.0, 166.0}, {110.0, 182.0}}
    };
    static final double[] ARM_SHADE = new double[]{1.0, 0.82, 0.58};
+   /** Front view of a player (5 px per model pixel): x0, y0, x1, y1, shade. Head, torso, arms, legs. */
+   static final double[][] BODY = new double[][]{
+      {50.0, 10.0, 90.0, 50.0, 1.0},
+      {50.0, 50.0, 90.0, 110.0, 0.82},
+      {30.0, 50.0, 50.0, 110.0, 0.7},
+      {90.0, 50.0, 110.0, 110.0, 0.7},
+      {50.0, 110.0, 70.0, 170.0, 0.62},
+      {70.0, 110.0, 90.0, 170.0, 0.58}
+   };
    public static final int HAND_W = 140;
    public static final int HAND_H = 180;
 
@@ -261,7 +270,11 @@ public final class GalaxyPreview {
       }
    }
 
-   public static void renderHand(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx) {
+   /**
+    * Hand (body = 0) or whole player (body = 1). Between the two, pixels switch over in a sparkly
+    * top-to-bottom dissolve with a glowing front; the galaxy colour is still computed once per pixel.
+    */
+   public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
       int st = Math.floorMod(s.style, PAL.length);
       double[] glow = PAL[st][4];
       double[] line = PAL[st][5];
@@ -272,33 +285,56 @@ public final class GalaxyPreview {
       }
 
       double pulse = 0.85 + 0.15 * Math.sin(t * 2.0);
+      boolean handOnly = body <= 0.0;
+      boolean bodyOnly = body >= 1.0;
+      // Dissolve front: sweeps a bit past both ends so the transition starts and ends cleanly.
+      double front = body * 1.3 - 0.15;
 
       for (int y = 0; y < 180; y++) {
          for (int x = 0; x < 140; x++) {
             double fx = x + 0.5;
             double fy = y + 0.5;
-            int face = -1;
-            double edge = 0.0;
+            boolean useBody = bodyOnly;
+            double spark = 0.0;
+            if (!handOnly && !bodyOnly) {
+               double key = fy / 180.0 + (hash(Math.floor(fx / 5.0), Math.floor(fy / 5.0)) - 0.5) * 0.3;
+               useBody = key < front;
+               spark = 1.0 - ss(0.0, 0.05, Math.abs(key - front));
+            }
 
-            for (int f = 0; f < ARM.length && face < 0; f++) {
-               double d = insideDistance(ARM[f], fx, fy);
-               if (d >= 0.0) {
-                  face = f;
-                  edge = d;
+            double shadeK = 0.0;
+            double edge = -1.0;
+            if (useBody) {
+               for (double[] r : BODY) {
+                  if (fx >= r[0] && fx < r[2] && fy >= r[1] && fy < r[3]) {
+                     edge = Math.min(Math.min(fx - r[0], r[2] - fx), Math.min(fy - r[1], r[3] - fy));
+                     shadeK = r[4];
+                     break;
+                  }
+               }
+            } else {
+               for (int f = 0; f < ARM.length; f++) {
+                  double d = insideDistance(ARM[f], fx, fy);
+                  if (d >= 0.0) {
+                     edge = d;
+                     shadeK = ARM_SHADE[f];
+                     break;
+                  }
                }
             }
 
-            if (face < 0) {
+            if (edge < 0.0) {
                out[y * 140 + x] = 0;
             } else {
                double ux = 0.35 + fx / 140.0 * 1.1;
                double uy = 0.15 - fy / 180.0 * 1.3;
                double[] c = color(ux, uy, s, t, phase, vaporAngle, yaw01, pitch01);
-               double shade = 0.6 + 0.4800000000000001 * ARM_SHADE[face];
+               double shade = 0.6 + 0.48 * shadeK;
                double r = c[0] * shade;
                double g = c[1] * shade;
                double b = c[2] * shade;
-               double ePx = s.outline ? edge / pxPerScreenPx : 10000.0;
+               boolean outline = useBody ? s.bodyOutline : s.outline;
+               double ePx = outline ? edge / pxPerScreenPx : 10000.0;
                double gl = Math.exp(-ePx / 12.0) * 0.55 * pulse * s.brightness;
                if (st == 5) {
                   double k3 = Math.min(1.0, gl);
@@ -311,7 +347,7 @@ public final class GalaxyPreview {
                   b += glow[2] * gl;
                }
 
-               double ln = 1.0 - ss(1.25, 2.25, ePx);
+               double ln = Math.max(1.0 - ss(1.25, 2.25, ePx), spark);
                r += (line[0] - r) * ln;
                g += (line[1] - g) * ln;
                b += (line[2] - b) * ln;

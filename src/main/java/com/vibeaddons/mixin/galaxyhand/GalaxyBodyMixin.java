@@ -23,8 +23,8 @@ public class GalaxyBodyMixin {
          if (GalaxyHandFeature.INSTANCE.isEnabled() && GalaxySettings.get().wholeBody) {
             state.lightCoords = GalaxyTag.tagBody(state.lightCoords);
          }
-      } else if ((GalaxySync.modeOf(avatar.getId()) & GalaxySync.BODY) != 0) {
-         state.lightCoords = GalaxyTag.tagBody(state.lightCoords);
+      } else {
+         state.lightCoords = GalaxySync.tagFor(avatar.getId(), true, state.lightCoords);
       }
    }
 }
