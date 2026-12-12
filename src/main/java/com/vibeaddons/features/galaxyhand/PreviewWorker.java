@@ -14,6 +14,9 @@ public final class PreviewWorker implements Runnable {
    private int[] bgFront = new int[14400];
    private int[] handFront = new int[25200];
    private boolean fresh;
+   /** 0 = hand, 1 = whole body; eases toward the "Whole body" setting. */
+   private double body = -1.0;
+   private long last;
 
    public PreviewWorker(GalaxySettings live) {
       this.live = live;
@@ -40,13 +43,22 @@ public final class PreviewWorker implements Runnable {
          }
 
          double t = (begin - this.start) / 1.0E9;
+         double target = this.snapshot.wholeBody ? 1.0 : 0.0;
+         if (this.body < 0.0) {
+            this.body = target;
+         } else {
+            double step = (begin - this.last) / 1.0E9 / 0.6;   // 0.6 s transition
+            this.body = target > this.body ? Math.min(target, this.body + step) : Math.max(target, this.body - step);
+         }
+         this.last = begin;
+         double eased = this.body * this.body * (3.0 - 2.0 * this.body);
          double yaw01 = t * 0.015 % 1.0;
          double phase = GalaxyData.vaporPhase();
          double angle = GalaxyData.vaporAngle01(this.snapshot);
 
          try {
             GalaxyPreview.renderBackground(this.bgBack, 160, 90, this.snapshot, t, phase, angle, yaw01, 0.5);
-            GalaxyPreview.renderHand(this.handBack, this.snapshot, t, phase, angle, yaw01, 0.5, 1.0);
+            GalaxyPreview.renderPreview(this.handBack, this.snapshot, t, phase, angle, yaw01, 0.5, 1.0, eased);
          } catch (Throwable var17) {
          }
 
