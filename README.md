@@ -58,8 +58,9 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. Port of NoammAddons' Enchant Colors, CC0-1.0; enchant data from the SkyHanni-REPO. |
 | Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. Port of quoi!'s Ability Alert, GPL-3.0. |
 | Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
-| Custom Break Sounds (`breaksounds`) | Mining | Replace (or mute) block break sounds with a preset or any sound id, with volume, pitch and a nearby-only option. |
-| Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. Detection follows SkyHanni; flare textures come from SkyHanni-REPO. |
+| Custom Break Sounds (`breaksounds`) | Mining | Replace, mute or keep block break sounds and the mining (digging) sound, with a preset or any sound id, volume, pitch, nearby-only and a sound-name debug option. |
+| Sound Toggles (`soundtoggles`) | Misc | Mute every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. |
+| Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare, Will-o'-wisp or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. Detection follows SkyHanni; flare textures come from SkyHanni-REPO. |
 | DPS Meter (`dps`) | Combat | Damage per second from the damage numbers around you, with peak, total and fight time, as a bubble or a simple HUD. |
 | Break Ticks (`breakticks`) | Mining | Ticks (and ms) to break the block you look at from your tab-list mining speed, plus a ping-adjusted number for ping gliding. |
 | Profit Tracker (`profittracker`) | Misc | Counts items gained in your inventory and sacks, prices them with Bazaar / lowest BIN, and shows total and profit per hour. |

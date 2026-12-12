@@ -78,6 +78,7 @@ public final class DeployableTimer extends Feature {
       MANA_FLUX("Mana Flux", "§9", 18, false, null),
       WARNING("Warning Flare", "§a", 40, true, "FLARE_WARNING"),
       RADIANT("Radiant", "§a", 18, false, null),
+      WILL_O_WISP("Will-o'-wisp", "§6", 30, false, null),
       UMBERELLA("Umberella", "§9", 30, false, null);
 
       final String label;
@@ -93,7 +94,9 @@ public final class DeployableTimer extends Feature {
          this.range = range;
          this.flare = flare;
          this.skullKey = skullKey;
-         this.pattern = flare ? null : Pattern.compile(Pattern.quote(label) + " (\\d+)s");
+         // Apostrophes may come as ' or a curly quote; the time may be "95s" or "1m 35s".
+         String name = Pattern.quote(label).replace("'", "\\E['’]\\Q");
+         this.pattern = flare ? null : Pattern.compile(name + " (?:(\\d+)m ?)?(\\d+)s");
       }
    }
 
@@ -108,7 +111,7 @@ public final class DeployableTimer extends Feature {
    private final Bubble warnBubble = new Bubble("✺", () -> c().bubbleStyle, () -> c().bubblePos);
 
    private DeployableTimer() {
-      super("deployables", "Deployable Timer", "HUD with the time left on your power orb / flare, and a warning before it runs out", Category.COMBAT, false);
+      super("deployables", "Deployable Timer", "HUD with the time left on your power orb / flare / wisp, and a warning before it runs out", Category.COMBAT, false);
    }
 
    @Override
@@ -190,7 +193,8 @@ public final class DeployableTimer extends Feature {
                }
                Matcher m = t.pattern.matcher(name);
                if (m.find()) {
-                  a = new Active(t, Integer.parseInt(m.group(1)), stand.getId());
+                  int secs = Integer.parseInt(m.group(2)) + (m.group(1) == null ? 0 : Integer.parseInt(m.group(1)) * 60);
+                  a = new Active(t, secs, stand.getId());
                   break;
                }
             }
@@ -410,6 +414,7 @@ public final class DeployableTimer extends Feature {
       public boolean orbs = true;
       public boolean flares = true;
       public boolean umberella = true;
+      public boolean wisp = true;
       public int warnSeconds = 20;
       public boolean title = true;
       public boolean sound = true;
@@ -433,7 +438,7 @@ public final class DeployableTimer extends Feature {
       }
 
       boolean enabledType(Type t) {
-         return t == Type.UMBERELLA ? this.umberella : t.flare ? this.flares : this.orbs;
+         return t == Type.UMBERELLA ? this.umberella : t == Type.WILL_O_WISP ? this.wisp : t.flare ? this.flares : this.orbs;
       }
 
       public static Config get() {
@@ -464,6 +469,7 @@ public final class DeployableTimer extends Feature {
          this.rows.add(new Toggle("Power orbs", () -> c.orbs, v -> c.orbs = v));
          this.rows.add(new Toggle("Flares", () -> c.flares, v -> c.flares = v));
          this.rows.add(new Toggle("Umberella", () -> c.umberella, v -> c.umberella = v));
+         this.rows.add(new Toggle("Will-o'-wisp", () -> c.wisp, v -> c.wisp = v));
          this.rows.add(new Header("Warning"));
          this.rows.add(new Slider("Warn when left", 5.0, 60.0, 1.0, () -> c.warnSeconds, v -> c.warnSeconds = (int)Math.round(v), v -> Math.round(v) + "s"));
          this.rows.add(new Toggle("Title", () -> c.title, v -> c.title = v));
