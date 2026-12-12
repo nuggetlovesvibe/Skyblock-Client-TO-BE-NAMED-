@@ -122,12 +122,12 @@ public final class BreakTicks extends Feature {
          g -> this.draw(g, true), () -> c().save(), this::isEnabled));
       HudPos cdef = new HudPos();
       cdef.copy(new Config().countPos);
-      HudLayout.register(new PosElement("Swipe Countdown", () -> c().countPos, cdef, () -> this.countSize(7)[0], () -> this.countSize(7)[1],
-         g -> this.drawCount(g, 7), () -> c().save(), () -> this.isEnabled() && c().countdown));
+      HudLayout.register(new PosElement("Break Countdown", () -> c().countPos, cdef, () -> this.countSize(7)[0], () -> this.countSize(7)[1],
+         g -> this.drawCount(g, 7), () -> c().save(), () -> this.isEnabled() && c().countdown && c().countBig));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("swipe_countdown"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          int left = countdownLeft();
-         if (!this.isEnabled() || !c().countdown || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || left == Integer.MIN_VALUE) {
+         if (!this.isEnabled() || !c().countdown || !c().countBig || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || left == Integer.MIN_VALUE) {
             return;
          }
          Config c = c();
@@ -161,9 +161,19 @@ public final class BreakTicks extends Feature {
          if (mc.player.tickCount % 20 == 0) {
             this.readTab(mc);
          }
+         HitResult hit = mc.hitResult;
+         // Backup for the start-breaking hook: holding attack on a block starts (or switches) the countdown too.
+         if (c().countdown && mc.gui.screen() == null) {
+            boolean attacking = mc.options.keyAttack.isDown();
+            if (attacking && hit instanceof BlockHitResult target && hit.getType() == HitResult.Type.BLOCK
+               && (countPos == null || !countPos.equals(target.getBlockPos()))) {
+               onStartBreaking(target.getBlockPos());
+            } else if (!attacking && countPos != null && !c().keepOnRelease) {
+               countPos = null;
+            }
+         }
          tickCountdown(mc);
          this.blockName = null;
-         HitResult hit = mc.hitResult;
          if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
             BlockState st = mc.level.getBlockState(bh.getBlockPos());
             Hard hd = hardness(st);
@@ -353,7 +363,15 @@ public final class BreakTicks extends Feature {
          }
          return out;
       }
-      out.add(new String[]{top, t + " ticks" + (c.showMs ? " §7(" + t * 50 + "ms)" : "")});
+      int left = preview ? Integer.MIN_VALUE : countdownLeft();
+      if (c.countdown && left != Integer.MIN_VALUE) {
+         int total = Math.max(1, countTicks + c.offset);
+         out.add(new String[]{top, left <= 0 ? "§a0/" + total + " BREAK" : left + "/" + total + " ticks"});
+      } else if (c.countdown && preview) {
+         out.add(new String[]{top, "37/" + t + " ticks"});
+      } else {
+         out.add(new String[]{top, t + " ticks" + (c.showMs ? " §7(" + t * 50 + "ms)" : "")});
+      }
       if (c.showPing) {
          int ping = Math.max(0, ServerStats.ping());
          out.add(new String[]{"Ping: ", ping + "ms §7(breaks on screen ~" + Math.round(ping / 50.0F) + " ticks after you can swipe)"});
@@ -365,12 +383,13 @@ public final class BreakTicks extends Feature {
    }
 
    private static String countText(int left) {
-      return left <= 0 ? "SWIPE" : String.valueOf(left);
+      int total = Math.max(1, countTicks + c().offset);
+      return left <= 0 ? "BREAK" : left + "/" + total;
    }
 
    private int[] countSize(int left) {
       Font f = Minecraft.getInstance().font;
-      int w = Math.max(Fonts.width(f, countText(left)), Fonts.width(f, "SWIPE"));
+      int w = Math.max(Fonts.width(f, countText(left)), Fonts.width(f, "000/000"));
       return new int[]{w + HudStyle.padX() * 2, HudStyle.lineBoxH() + (c().countBar ? 4 : 0)};
    }
 
@@ -447,6 +466,8 @@ public final class BreakTicks extends Feature {
       public boolean keepOnRelease = false;
       public boolean swipeSound = false;
       public boolean countBar = true;
+      /** Extra countdown box near the crosshair (the main display counts down too). */
+      public boolean countBig = true;
       public int countColor = 14;
       public int swipeColor = 10;
       public HudPos countPos = new HudPos(0.505F, 0.52F);
@@ -484,15 +505,16 @@ public final class BreakTicks extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Header("Swipe countdown (ping glide)"));
-         this.rows.add(new Toggle("Countdown while breaking", () -> c.countdown, v -> c.countdown = v));
-         this.rows.add(new Slider("Swipe offset", -5.0, 5.0, 1.0, () -> c.offset, v -> c.offset = (int)Math.round(v), v -> (v > 0 ? "+" : "") + Math.round(v) + " ticks"));
+         this.rows.add(new Header("Break countdown (ping glide)"));
+         this.rows.add(new Toggle("Count down while breaking", () -> c.countdown, v -> c.countdown = v));
+         this.rows.add(new Toggle("Extra countdown by crosshair", () -> c.countBig, v -> c.countBig = v));
+         this.rows.add(new Slider("Countdown offset", -5.0, 5.0, 1.0, () -> c.offset, v -> c.offset = (int)Math.round(v), v -> (v > 0 ? "+" : "") + Math.round(v) + " ticks"));
          this.rows.add(new Toggle("Adjust for server lag (TPS)", () -> c.tpsAdjust, v -> c.tpsAdjust = v));
          this.rows.add(new Toggle("Keep counting after letting go", () -> c.keepOnRelease, v -> c.keepOnRelease = v));
-         this.rows.add(new Toggle("Click sound at 0", () -> c.swipeSound, v -> c.swipeSound = v));
+         this.rows.add(new Toggle("Click sound at 0 (break)", () -> c.swipeSound, v -> c.swipeSound = v));
          this.rows.add(new Toggle("Progress bar", () -> c.countBar, v -> c.countBar = v));
          this.rows.add(new ColorPicker("Countdown colour", () -> c.countColor, v -> c.countColor = v));
-         this.rows.add(new ColorPicker("SWIPE colour", () -> c.swipeColor, v -> c.swipeColor = v));
+         this.rows.add(new ColorPicker("BREAK colour", () -> c.swipeColor, v -> c.swipeColor = v));
          this.rows.add(new Header("Mining speed"));
          this.rows.add(new Link("From tab list", () -> INSTANCE.tabSpeed > 0 ? String.format(Locale.ROOT, "%,d", INSTANCE.tabSpeed) : "not found", () -> null));
          this.rows.add(new Slider("Manual speed (0 = off)", 0.0, 15000.0, 50.0, () -> c.manualSpeed, v -> c.manualSpeed = (int)Math.round(v), v -> v <= 0 ? "Off" : String.format(Locale.ROOT, "%,d", Math.round(v))));

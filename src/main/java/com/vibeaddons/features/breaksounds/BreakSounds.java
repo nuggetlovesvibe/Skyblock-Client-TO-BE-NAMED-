@@ -21,10 +21,22 @@ import net.minecraft.util.RandomSource;
 public final class BreakSounds extends Feature {
    public static final BreakSounds INSTANCE = new BreakSounds();
    static final String[] NAMES = {
+      "Mining Dopamine / Aimlabs (creamy)", "Clay mine sound (stone hit)",
       "Orb Pickup", "Pling", "Bell", "Chime", "Amethyst Chime", "Bit", "Cow Bell", "Xylophone", "Banjo", "Harp", "Glass Break",
       "Item Pickup", "Level Up", "Anvil Land", "Arrow Hit", "Copper Bulb", "Custom ID..."
    };
-   private static final String[] IDS = {
+   /** Sound per entry of NAMES; "custom" = the Custom sound ID box. The creamy sound ships in the mod (assets/vibeaddons). */
+   static final String[] KEYS = {
+      "vibeaddons:break.creamy", "minecraft:block.stone.hit",
+      "minecraft:entity.experience_orb.pickup", "minecraft:block.note_block.pling", "minecraft:block.note_block.bell",
+      "minecraft:block.note_block.chime", "minecraft:block.amethyst_block.chime", "minecraft:block.note_block.bit",
+      "minecraft:block.note_block.cow_bell", "minecraft:block.note_block.xylophone", "minecraft:block.note_block.banjo",
+      "minecraft:block.note_block.harp", "minecraft:block.glass.break", "minecraft:entity.item.pickup", "minecraft:entity.player.levelup",
+      "minecraft:block.anvil.land", "minecraft:entity.arrow.hit_player", "minecraft:block.copper_bulb.turn_on", "custom"
+   };
+   private static final Identifier XP_ORB = Identifier.withDefaultNamespace("entity.experience_orb.pickup");
+   /** Old configs saved the preset as an index into this list. */
+   private static final String[] LEGACY_IDS = {
       "entity.experience_orb.pickup", "block.note_block.pling", "block.note_block.bell", "block.note_block.chime",
       "block.amethyst_block.chime", "block.note_block.bit", "block.note_block.cow_bell", "block.note_block.xylophone",
       "block.note_block.banjo", "block.note_block.harp", "block.glass.break", "entity.item.pickup", "entity.player.levelup",
@@ -65,10 +77,18 @@ public final class BreakSounds extends Feature {
       Config.get();
    }
 
-   /** 1 = a block breaking, 2 = the repeating "hit" sound while you dig, 0 = neither. */
+   /** 1 = a block breaking (or, with "only on break", Hypixel's XP-pickup mining feedback), 2 = the repeating "hit" sound while you dig, 0 = neither. */
    private static int kind(Identifier id) {
       String p = id.getPath();
       boolean vanilla = "minecraft".equals(id.getNamespace());
+      Config c = c();
+      if (c.breakOnly && c.xpPickup && id.equals(XP_ORB)) {
+         return 1;
+      }
+      if (c.breakOnly && c.noteFeedback && vanilla && (p.equals("block.note_block.harp") || p.equals("block.note_block.guitar")
+         || p.equals("block.note_block.snare"))) {
+         return 1;
+      }
       // Hypixel's resource pack may use its own namespace; then any break/dig/mining sound counts.
       if (vanilla && !p.startsWith("block.")) {
          return 0;
@@ -83,6 +103,7 @@ public final class BreakSounds extends Feature {
    }
 
    private static long lastDebug;
+   private static long lastBreakPlay;
 
    /** Called for every sound about to play; true = the original is dropped. */
    public static boolean intercept(SoundInstance sound) {
@@ -121,7 +142,8 @@ public final class BreakSounds extends Feature {
       if (c.nearbyOnly && !near) {
          return false;
       }
-      int mode = kind == 1 ? c.mode : c.hitMode;
+      // "Only on break": the custom sound never plays while digging; the digging sound stays as it is.
+      int mode = kind == 1 ? c.mode : c.breakOnly ? MODE_LEAVE : c.hitMode;
       if (mode == MODE_LEAVE) {
          return false;
       }
@@ -131,6 +153,14 @@ public final class BreakSounds extends Feature {
       Identifier target = target();
       if (target == null) {
          return false;
+      }
+      // A break and its XP-pickup ding arrive together: play the custom sound once for both.
+      long nowNs = System.nanoTime();
+      if (kind == 1 && nowNs - lastBreakPlay < 70_000_000L) {
+         return true;
+      }
+      if (kind == 1) {
+         lastBreakPlay = nowNs;
       }
       float pitch = c.pitch;
       if (c.randomPitch) {
@@ -148,10 +178,20 @@ public final class BreakSounds extends Feature {
       return true;
    }
 
+   private static int presetIndex() {
+      String k = c().soundKey;
+      for (int i = 0; i < KEYS.length; i++) {
+         if (KEYS[i].equals(k)) {
+            return i;
+         }
+      }
+      return 0;
+   }
+
    private static Identifier target() {
       Config c = c();
-      int i = Math.max(0, Math.min(IDS.length - 1, c.sound));
-      String id = IDS[i] != null ? IDS[i] : c.customId.trim();
+      String key = KEYS[presetIndex()];
+      String id = !key.equals("custom") ? key : c.customId.trim();
       if (id.isEmpty()) {
          return null;
       }
@@ -180,7 +220,13 @@ public final class BreakSounds extends Feature {
       public int hitMode = 0;
       public float hitVolume = 0.6F;
       public boolean debug = false;
+      /** Old preset index, read once to fill soundKey. */
       public int sound = 0;
+      public String soundKey;
+      /** Play the custom sound only when a block breaks / on Hypixel's XP-pickup ding, never while digging. */
+      public boolean breakOnly = true;
+      public boolean xpPickup = true;
+      public boolean noteFeedback = false;
       public String customId = "";
       public float volume = 1.0F;
       public float pitch = 1.0F;
@@ -194,6 +240,10 @@ public final class BreakSounds extends Feature {
          if (instance == null) {
             instance = JsonConfig.load("breaksounds", Config.class, Config::new);
             if (instance.customId == null) instance.customId = "";
+            if (instance.soundKey == null) {
+               int i = Math.max(0, Math.min(LEGACY_IDS.length - 1, instance.sound));
+               instance.soundKey = LEGACY_IDS[i] == null ? "custom" : "minecraft:" + LEGACY_IDS[i];
+            }
          }
          return instance;
       }
@@ -213,10 +263,13 @@ public final class BreakSounds extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Dropdown("Block break sound", MODES, () -> c.mode, v -> c.mode = v));
-         this.rows.add(new Dropdown("Mining sound (while digging)", MODES, () -> c.hitMode, v -> c.hitMode = v));
+         this.rows.add(new Toggle("Only on block break / XP pickup", () -> c.breakOnly, v -> c.breakOnly = v));
+         this.rows.add(new Toggle("  Also on Hypixel XP-pickup ding", () -> c.xpPickup, v -> c.xpPickup = v));
+         this.rows.add(new Toggle("  Also on note harp/guitar/snare", () -> c.noteFeedback, v -> c.noteFeedback = v));
+         this.rows.add(new Dropdown("Mining sound (while digging)", MODES, () -> c.breakOnly ? MODE_LEAVE : c.hitMode, v -> c.hitMode = v));
          this.rows.add(new Slider("Mining sound volume", 0.05, 1.0, 0.05, () -> c.hitVolume, v -> c.hitVolume = (float)v, v -> Math.round(v * 100) + "% of volume"));
          this.rows.add(new Header("Sound"));
-         this.rows.add(new Dropdown("Sound", NAMES, () -> c.sound, v -> c.sound = v));
+         this.rows.add(new Dropdown("Sound", NAMES, BreakSounds::presetIndex, v -> c.soundKey = KEYS[v]));
          this.rows.add(new TextInput("Custom sound ID", "block.note_block.pling", 120, () -> c.customId, v -> c.customId = v.trim()));
          this.rows.add(new Slider("Volume", 0.05, 1.0, 0.05, () -> c.volume, v -> c.volume = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Slider("Pitch", 0.5, 2.0, 0.05, () -> c.pitch, v -> c.pitch = (float)v, v -> String.format("%.2f", v)));
