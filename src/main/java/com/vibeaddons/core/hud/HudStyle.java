@@ -70,6 +70,10 @@ public final class HudStyle {
             }
          }
          Draw.roundFill(g, x, y, w, h, r, Math.round(a * 255.0F) << 24);
+         if (outline) {
+            // wabisabi's optional border: text colour at 40% alpha.
+            Draw.roundOutline(g, x, y, w, h, r, 0x66EBEBEB);
+         }
          return;
       }
       Draw.roundFill(g, x, y, w, h, RADIUS, Math.round(a * 200.0F) << 24 | 0x101014);

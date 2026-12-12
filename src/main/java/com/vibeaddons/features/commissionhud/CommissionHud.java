@@ -266,9 +266,7 @@ public final class CommissionHud extends Feature {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
       if (com.vibeaddons.core.hud.HudStyle.wabi()) {
-         if (c.background) {
-            com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.opacity, false);
-         }
+         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
          int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
