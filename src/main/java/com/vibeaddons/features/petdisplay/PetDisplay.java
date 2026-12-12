@@ -79,7 +79,7 @@ public final class PetDisplay extends Feature {
       def.copy(new PetDisplayConfig().pos);
       HudLayout.register(new PosElement(
          "Pet Display", () -> c().pos, def,
-         () -> width(label(true)), () -> 8 + HudStyle.PAD_Y * 2,
+         () -> width(label(true)), () -> HudStyle.lineBoxH(),
          g -> draw(g, label(true)),
          () -> c().save(),
          this::isEnabled
@@ -135,13 +135,15 @@ public final class PetDisplay extends Feature {
    }
 
    private static int width(String text) {
-      return Fonts.width(Minecraft.getInstance().font, text) + HudStyle.PAD_X * 2;
+      return Fonts.width(Minecraft.getInstance().font, text) + HudStyle.padX() * 2;
    }
 
    private static void draw(GuiGraphicsExtractor g, String text) {
       PetDisplayConfig c = c();
-      HudStyle.box(g, width(text), 8 + HudStyle.PAD_Y * 2, c.background, c.outline);
-      Fonts.text(g, Minecraft.getInstance().font, text, HudStyle.PAD_X, HudStyle.PAD_Y, 0xFFFFFFFF, true);
+      int w = width(text);
+      int h = HudStyle.lineBoxH();
+      HudStyle.box(g, w, h, c.background, c.outline);
+      HudStyle.centered(g, Minecraft.getInstance().font, text, w, h, 0xFFFFFFFF);
    }
 
    private static void set(String name, int level) {
