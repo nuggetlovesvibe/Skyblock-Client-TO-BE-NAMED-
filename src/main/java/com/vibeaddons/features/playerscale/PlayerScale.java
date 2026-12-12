@@ -59,6 +59,8 @@ public final class PlayerScale extends Feature {
    /** Upload waiting for a player/key (e.g. settings changed from the title screen). */
    private volatile boolean pending = true;
    private volatile long retryAt;
+   /** Doubles after each failed retry (30 s up to 10 min), reset on success. */
+   private long retryDelay = 30000L;
    private Look lastSent;
    private boolean failed;
    /** Shown on the settings screen. */
@@ -197,6 +199,11 @@ public final class PlayerScale extends Feature {
       this.pending = true;
    }
 
+
+   private void scheduleRetry() {
+      this.retryAt = System.currentTimeMillis() + this.retryDelay;
+      this.retryDelay = Math.min(this.retryDelay * 2L, 600000L);
+   }
    private void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
@@ -221,7 +228,7 @@ public final class PlayerScale extends Feature {
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {
             this.syncStatus = "Sync failed (offline)";
-            this.retryAt = System.currentTimeMillis() + 30000L;
+            this.scheduleRetry();
             return;
          }
          String error = "";
@@ -235,10 +242,13 @@ public final class PlayerScale extends Feature {
          }
          if (res.statusCode() == 200 && error.isEmpty()) {
             this.lastSent = l;
+            this.retryDelay = 30000L;
             this.syncStatus = l.isDefault() ? "Normal size for everyone" : "Synced, others see it within a minute";
          } else {
             this.syncStatus = "Sync failed: " + error;
-            this.retryAt = System.currentTimeMillis() + 30000L;
+            if (res.statusCode() >= 500) {
+               this.scheduleRetry();
+            }
          }
       });
    }
