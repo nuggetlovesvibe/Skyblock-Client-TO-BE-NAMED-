@@ -164,7 +164,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
       this.px = Math.max(4, (this.width - total) / 2);
       int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
-      this.py = Math.max(4, (this.height - Math.min(fullH, 300)) / 2);
+      this.py = Math.max(4, Math.min((this.height - Math.min(fullH, 300)) / 2, this.height - this.panelH - 4));
       if (this.embedded) {
          this.px = this.embedX;
          this.py = this.embedY;
