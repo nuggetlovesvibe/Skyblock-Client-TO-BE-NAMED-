@@ -29,7 +29,11 @@ public final class CosmeticFlags {
    private static volatile Map<UUID, Integer> synced = Map.of();
    private static volatile boolean fetching;
    private static long nextFetch;
-   private static boolean pending = true;
+   private static volatile boolean pending = true;
+   /** After a failed upload, try again at this time (0 = no retry pending). */
+   private static volatile long retryAt;
+   /** Doubles after each failed retry (30 s up to 10 min), reset on success. */
+   private static long retryDelay = 30000L;
    private static Integer lastSent;
 
    private CosmeticFlags() {
@@ -44,6 +48,10 @@ public final class CosmeticFlags {
          if (now >= nextFetch) {
             nextFetch = now + REFRESH_MS;
             fetchAll();
+         }
+         if (retryAt != 0L && now >= retryAt) {
+            retryAt = 0L;
+            pending = true;
          }
          if (pending) {
             pending = false;
@@ -105,6 +113,11 @@ public final class CosmeticFlags {
       });
    }
 
+
+   private static void scheduleRetry() {
+      retryAt = System.currentTimeMillis() + retryDelay;
+      retryDelay = Math.min(retryDelay * 2L, 600000L);
+   }
    private static void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
@@ -121,8 +134,12 @@ public final class CosmeticFlags {
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err == null && res.statusCode() == 200) {
             lastSent = flags;
+            retryDelay = 30000L;
          } else {
             LOG.warn("Cosmetic sync: upload failed ({})", err != null ? err.toString() : res.statusCode());
+            if (err != null || res.statusCode() >= 500) {
+               scheduleRetry();
+            }
          }
       });
    }

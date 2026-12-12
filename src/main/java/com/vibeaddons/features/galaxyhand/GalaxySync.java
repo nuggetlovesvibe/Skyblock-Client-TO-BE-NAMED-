@@ -42,7 +42,11 @@ public final class GalaxySync {
    private static volatile boolean fetching;
    private static long nextFetch;
    /** Upload once per session, then on every change. */
-   private static boolean pending = true;
+   private static volatile boolean pending = true;
+   /** After a failed upload, try again at this time (0 = no retry pending). */
+   private static volatile long retryAt;
+   /** Doubles after each failed retry (30 s up to 10 min), reset on success. */
+   private static long retryDelay = 30000L;
    private static String lastSent;
    public static volatile String syncStatus = "";
 
@@ -60,6 +64,10 @@ public final class GalaxySync {
             fetchAll();
          }
          assignSlots(mc);
+         if (retryAt != 0L && now >= retryAt) {
+            retryAt = 0L;
+            pending = true;
+         }
          if (pending) {
             pending = false;
             upload();
@@ -113,6 +121,7 @@ public final class GalaxySync {
    private static void assignSlots(Minecraft mc) {
       if (synced.isEmpty() || mc.level == null || !GalaxySettings.get().showOthers) {
          slots = Map.of();
+         slotSettings = new GalaxySettings[ROWS.length];
          return;
       }
       List<Player> list = new ArrayList<>();
@@ -226,6 +235,11 @@ public final class GalaxySync {
       });
    }
 
+
+   private static void scheduleRetry() {
+      retryAt = System.currentTimeMillis() + retryDelay;
+      retryDelay = Math.min(retryDelay * 2L, 600000L);
+   }
    private static void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
@@ -250,6 +264,7 @@ public final class GalaxySync {
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {
             syncStatus = "Sync failed (offline)";
+            scheduleRetry();
             return;
          }
          String error = "";
@@ -263,9 +278,13 @@ public final class GalaxySync {
          }
          if (res.statusCode() == 200 && error.isEmpty()) {
             lastSent = sig;
+            retryDelay = 30000L;
             syncStatus = mode == 0 ? "Off for everyone" : "Synced, others see it within a minute";
          } else {
             syncStatus = "Sync failed: " + error;
+            if (res.statusCode() >= 500) {
+               scheduleRetry();
+            }
          }
       });
    }
