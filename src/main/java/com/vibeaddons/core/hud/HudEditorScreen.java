@@ -150,8 +150,8 @@ public class HudEditorScreen extends Screen {
                ys.add(ob[1] + ob[3] / 2.0);
                ys.add((double)(ob[1] + ob[3]));
             }
-            double[] sx = snap(rx, b[2], xs);
-            double[] sy = snap(ry, b[3], ys);
+            double[] sx = snap(rx, b[2], xs, this.width);
+            double[] sy = snap(ry, b[3], ys, this.height);
             if (sx != null) {
                rx = sx[0];
                this.guideX = sx[1];
@@ -170,14 +170,14 @@ public class HudEditorScreen extends Screen {
    }
 
    /** Closest line within SNAP of the element's start, middle or end: {new start, line}, or null. */
-   private static double[] snap(double pos, int size, java.util.List<Double> lines) {
+   private static double[] snap(double pos, int size, java.util.List<Double> lines, int screen) {
       double[] offs = {0.0, size / 2.0, size};
       double best = SNAP + 0.001;
       double[] out = null;
       for (double line : lines) {
          for (double off : offs) {
             double d = Math.abs(pos + off - line);
-            if (d < best) {
+            if (d < best && line - off >= 0 && line - off + size <= screen) {
                best = d;
                out = new double[]{line - off, line};
             }
