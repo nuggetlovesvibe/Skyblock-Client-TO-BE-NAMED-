@@ -15,9 +15,9 @@ public class PickobulusScreen extends VibeScreen {
       PickobulusOutline f = PickobulusOutline.INSTANCE;
       this.rows.add(new Toggle("Enabled", f::isEnabled, f::setEnabled));
       String core = c.coreLevel < 0 ? "open /hotm once" : "Level " + c.coreLevel;
-      this.rows.add(new Header("Core of the Mountain: " + core + "  |  Pickobulus " + f.abilityLevel() + "  |  Radius " + f.radius()));
+      this.rows.add(new Header("Core of the Mountain: " + core + "  |  Pickobulus " + f.abilityLevel()));
       this.rows.add(new Slider("Radius", 0.0, 6.0, 1.0, () -> c.radiusOverride, v -> c.radiusOverride = (int)Math.round(v),
-         v -> Math.round(v) == 0 ? "Auto" : String.valueOf(Math.round(v))));
+         v -> Math.round(v) == 0 ? "Auto (" + f.autoRadius() + ")" : String.valueOf(Math.round(v))));
       this.rows.add(new Slider("Throw range", 5.0, 40.0, 1.0, () -> c.range, v -> c.range = (int)Math.round(v), v -> Math.round(v) + " blocks"));
       this.rows.add(new Toggle("Only when Pickobulus is selected", () -> c.onlyWhenSelected, v -> c.onlyWhenSelected = v));
       this.rows.add(new Toggle("Only when off cooldown", () -> c.onlyWhenReady, v -> c.onlyWhenReady = v));

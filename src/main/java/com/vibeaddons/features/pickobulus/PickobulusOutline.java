@@ -101,8 +101,12 @@ public final class PickobulusOutline extends Feature {
       return Math.min(3, lvl);
    }
 
+   int autoRadius() {
+      return RADIUS[this.abilityLevel() - 1];
+   }
+
    int radius() {
-      return c().radiusOverride > 0 ? c().radiusOverride : RADIUS[this.abilityLevel() - 1];
+      return c().radiusOverride > 0 ? c().radiusOverride : this.autoRadius();
    }
 
    private void onTick(Minecraft mc) {
