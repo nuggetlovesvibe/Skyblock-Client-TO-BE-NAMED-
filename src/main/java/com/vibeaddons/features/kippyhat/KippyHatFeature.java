@@ -9,15 +9,21 @@ public final class KippyHatFeature extends Feature {
    public static final KippyHatFeature INSTANCE = new KippyHatFeature();
 
    private KippyHatFeature() {
-      super("kippy_hat", "Kippy Hat", "Puts a woven straw hat on your head (F5 only, only you see it).", Category.VISUAL, true);
+      super("kippy_hat", "Kippy Hat", "Puts a woven straw hat on your head (F5). Other Vibe Addons users see it too.", Category.VISUAL, true);
    }
 
    public void init() {
+      com.vibeaddons.core.CosmeticFlags.init();
       LivingEntityRenderLayerRegistrationCallback.EVENT.register((LivingEntityRenderLayerRegistrationCallback)(var0, var1, var2, var3) -> {
          if (var1 instanceof AvatarRenderer var4) {
             var2.register(new KippyHatLayer(var4));
          }
       });
+   }
+
+   @Override
+   protected void onToggle(boolean enabled) {
+      com.vibeaddons.core.CosmeticFlags.share();
    }
 
    public String icon() {

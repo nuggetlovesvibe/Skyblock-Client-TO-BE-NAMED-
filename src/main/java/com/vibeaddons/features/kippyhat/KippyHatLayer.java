@@ -34,10 +34,14 @@ public final class KippyHatLayer extends RenderLayer<AvatarRenderState, PlayerMo
    }
 
    public void submit(PoseStack var1, SubmitNodeCollector var2, int var3, AvatarRenderState var4, float var5, float var6) {
-      if (!failed && !var4.isInvisible && KippyHatFeature.INSTANCE.isEnabled()) {
+      if (!failed && !var4.isInvisible) {
          try {
             Minecraft var7 = Minecraft.getInstance();
-            if (var7.player == null || var4.id != var7.player.getId()) {
+            if (var7.player == null) {
+               return;
+            }
+            boolean self = var4.id == var7.player.getId();
+            if (self ? !KippyHatFeature.INSTANCE.isEnabled() : !com.vibeaddons.core.CosmeticFlags.has(var4.id, com.vibeaddons.core.CosmeticFlags.KIPPY_HAT)) {
                return;
             }
 
