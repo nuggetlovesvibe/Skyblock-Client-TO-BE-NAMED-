@@ -22,6 +22,7 @@ public final class RenderOptimiserConfig {
    public boolean hideFire = false;
    public boolean hideParticles = false;
    public boolean hidePotionBubbles = false;
+   public boolean hideInventoryEffects = false;
    public boolean hideSoulWeaver = false;
    public boolean hideHealerFairy = false;
    public boolean hideHealerOrbs = false;
