@@ -50,6 +50,7 @@ public class GalaxyScreen extends VibeScreen {
       this.colourDropdown = new Dropdown("Colour", GalaxySettings.STYLE_NAMES, () -> s.style, v -> s.style = v);
       this.rows.add(new Toggle("Whole body (F5)", () -> s.wholeBody, v -> s.wholeBody = v));
       this.rows.add(new Toggle("Body outline", () -> s.bodyOutline, v -> s.bodyOutline = v));
+      this.rows.add(new Toggle("Galaxy on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
       this.rows.add(this.colourDropdown);
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
       this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));

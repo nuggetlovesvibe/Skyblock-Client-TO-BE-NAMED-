@@ -31,6 +31,7 @@ public final class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel>
       if (failed || s.isInvisible || !CapeFeature.INSTANCE.isEnabled() || WaveyCapesCompat.active()) {
          return;
       }
+      final int capeLight = com.vibeaddons.features.galaxyhand.GalaxyTag.cape(light);
       try {
          CapeFeature.View view = CapeFeature.INSTANCE.viewFor(s);
          if (view == null) {
@@ -49,7 +50,7 @@ public final class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          pose.translate(0.0F, armor ? -0.053F : 0.0F, (armor ? 3.0F : 2.0F) / 16.0F + 0.002F);
          float tilt = 6.0F + s.capeLean / 2.0F + s.capeFlap;
          pose.mulPose(new Quaternionf().rotateX(tilt * DEG).rotateZ(s.capeLean2 / 2.0F * DEG).rotateY(-s.capeLean2 / 2.0F * DEG));
-         nodes.submitCustomGeometry(pose, RenderTypes.entityCutout(tex), (p, vc) -> draw(p, vc, light, fu0, fu1, fv0, fv1));
+         nodes.submitCustomGeometry(pose, RenderTypes.entityCutout(tex), (p, vc) -> draw(p, vc, capeLight, fu0, fu1, fv0, fv1));
          pose.popPose();
       } catch (Throwable t) {
          failed = true;
