@@ -30,12 +30,15 @@ public final class BreakSounds extends Feature {
       "block.note_block.banjo", "block.note_block.harp", "block.glass.break", "entity.item.pickup", "entity.player.levelup",
       "block.anvil.land", "entity.arrow.hit_player", "block.copper_bulb.turn_on", null
    };
-   static final String[] MODES = {"Replace", "Mute"};
+   static final String[] MODES = {"Replace", "Mute", "Leave as is"};
+   static final int MODE_REPLACE = 0;
+   static final int MODE_MUTE = 1;
+   static final int MODE_LEAVE = 2;
    private static final RandomSource RANDOM = RandomSource.create();
    private static boolean playing;
 
    private BreakSounds() {
-      super("breaksounds", "Custom Break Sounds", "Change (or mute) the sound blocks make when they break", Category.MINING, false);
+      super("breaksounds", "Custom Break Sounds", "Change (or mute) block break and mining sounds", Category.MINING, false);
    }
 
    @Override
@@ -62,10 +65,24 @@ public final class BreakSounds extends Feature {
       Config.get();
    }
 
-   private static boolean isBreak(Identifier id) {
+   /** 1 = a block breaking, 2 = the repeating "hit" sound while you dig, 0 = neither. */
+   private static int kind(Identifier id) {
       String p = id.getPath();
-      return "minecraft".equals(id.getNamespace()) && p.startsWith("block.") && p.endsWith(".break") && !p.equals("block.glass.break") ;
+      boolean vanilla = "minecraft".equals(id.getNamespace());
+      // Hypixel's resource pack may use its own namespace; then any break/dig/mining sound counts.
+      if (vanilla && !p.startsWith("block.")) {
+         return 0;
+      }
+      if (p.endsWith(".break") || !vanilla && p.contains("break")) {
+         return 1;
+      }
+      if (p.endsWith(".hit") || !vanilla && (p.contains("dig") || p.contains("mining") || p.contains("hit"))) {
+         return 2;
+      }
+      return 0;
    }
+
+   private static long lastDebug;
 
    /** Called for every sound about to play; true = the original is dropped. */
    public static boolean intercept(SoundInstance sound) {
@@ -73,21 +90,42 @@ public final class BreakSounds extends Feature {
          return false;
       }
       Identifier id = sound.getIdentifier();
-      if (id == null || !isBreak(id) && !(c().includeGlass && "minecraft".equals(id.getNamespace()) && id.getPath().equals("block.glass.break"))) {
+      if (id == null) {
          return false;
       }
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer p = mc.player;
-      if (c.nearbyOnly && p != null && !sound.isRelative()) {
+      boolean near = true;
+      if (p != null && !sound.isRelative()) {
          double dx = sound.getX() - p.getX();
          double dy = sound.getY() - p.getEyeY();
          double dz = sound.getZ() - p.getZ();
-         if (dx * dx + dy * dy + dz * dz > c.radius * c.radius) {
-            return false;
+         near = dx * dx + dy * dy + dz * dz <= c.radius * c.radius;
+      }
+      if (c.debug && near && p != null) {
+         String path = id.getPath();
+         long now = System.currentTimeMillis();
+         if ((path.startsWith("block.") || !"minecraft".equals(id.getNamespace())) && now - lastDebug > 150L) {
+            lastDebug = now;
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("§d[Break Sounds] §7" + id));
          }
       }
-      if (c.mode == 1) {
+      int kind = kind(id);
+      if (kind == 0) {
+         return false;
+      }
+      if (id.getPath().contains("glass") && c.skipGlass) {
+         return false;
+      }
+      if (c.nearbyOnly && !near) {
+         return false;
+      }
+      int mode = kind == 1 ? c.mode : c.hitMode;
+      if (mode == MODE_LEAVE) {
+         return false;
+      }
+      if (mode == MODE_MUTE) {
          return true;
       }
       Identifier target = target();
@@ -98,8 +136,9 @@ public final class BreakSounds extends Feature {
       if (c.randomPitch) {
          pitch *= 0.9F + RANDOM.nextFloat() * 0.2F;
       }
+      float volume = kind == 1 ? c.volume : c.volume * c.hitVolume;
       SoundEvent ev = SoundEvent.createVariableRangeEvent(target);
-      SimpleSoundInstance inst = new SimpleSoundInstance(ev, SoundSource.BLOCKS, c.volume, pitch, RANDOM, sound.getX(), sound.getY(), sound.getZ());
+      SimpleSoundInstance inst = new SimpleSoundInstance(ev, SoundSource.BLOCKS, volume, pitch, RANDOM, sound.getX(), sound.getY(), sound.getZ());
       playing = true;
       try {
          mc.getSoundManager().play(inst);
@@ -137,6 +176,10 @@ public final class BreakSounds extends Feature {
    public static final class Config {
       private static Config instance;
       public int mode = 0;
+      /** The repeating sound while digging (vanilla "hit" sounds). */
+      public int hitMode = 0;
+      public float hitVolume = 0.6F;
+      public boolean debug = false;
       public int sound = 0;
       public String customId = "";
       public float volume = 1.0F;
@@ -144,7 +187,8 @@ public final class BreakSounds extends Feature {
       public boolean randomPitch = true;
       public boolean nearbyOnly = true;
       public int radius = 6;
-      public boolean includeGlass = false;
+      /** Gemstones are stained glass, so glass is on by default. */
+      public boolean skipGlass = false;
 
       public static Config get() {
          if (instance == null) {
@@ -168,7 +212,9 @@ public final class BreakSounds extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-         this.rows.add(new Dropdown("Mode", MODES, () -> c.mode, v -> c.mode = v));
+         this.rows.add(new Dropdown("Block break sound", MODES, () -> c.mode, v -> c.mode = v));
+         this.rows.add(new Dropdown("Mining sound (while digging)", MODES, () -> c.hitMode, v -> c.hitMode = v));
+         this.rows.add(new Slider("Mining sound volume", 0.05, 1.0, 0.05, () -> c.hitVolume, v -> c.hitVolume = (float)v, v -> Math.round(v * 100) + "% of volume"));
          this.rows.add(new Header("Sound"));
          this.rows.add(new Dropdown("Sound", NAMES, () -> c.sound, v -> c.sound = v));
          this.rows.add(new TextInput("Custom sound ID", "block.note_block.pling", 120, () -> c.customId, v -> c.customId = v.trim()));
@@ -182,7 +228,9 @@ public final class BreakSounds extends Feature {
          this.rows.add(new Header("Which breaks"));
          this.rows.add(new Toggle("Only nearby (your own breaks)", () -> c.nearbyOnly, v -> c.nearbyOnly = v));
          this.rows.add(new Slider("Nearby radius", 2.0, 16.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
-         this.rows.add(new Toggle("Include glass", () -> c.includeGlass, v -> c.includeGlass = v));
+         this.rows.add(new Toggle("Skip glass (gemstones)", () -> c.skipGlass, v -> c.skipGlass = v));
+         this.rows.add(new Header("Troubleshooting"));
+         this.rows.add(new Toggle("Show nearby block sound names in chat", () -> c.debug, v -> c.debug = v));
       }
 
       @Override
