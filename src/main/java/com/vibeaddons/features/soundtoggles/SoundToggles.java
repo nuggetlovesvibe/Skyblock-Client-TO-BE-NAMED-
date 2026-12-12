@@ -21,6 +21,9 @@ public final class SoundToggles extends Feature {
    public static final SoundToggles INSTANCE = new SoundToggles();
    private static final int MAX_ROWS = 250;
    private static Set<String> mutedCache;
+   /** muted() per sound id for the current muted set, so no id/group strings are built for every sound played. */
+   private static final java.util.Map<Identifier, Boolean> ID_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+   private static Set<String> idCacheFor;
 
    private SoundToggles() {
       super("soundtoggles", "Sound Toggles", "Turn Minecraft sounds off all at once, by group, or one by one (with search)", Category.MISC, false);
@@ -77,7 +80,22 @@ public final class SoundToggles extends Feature {
          return false;
       }
       Set<String> m = mutedSet();
-      return !m.isEmpty() && (m.contains(id.toString()) || m.contains("group:" + group(id)));
+      if (m.isEmpty()) {
+         return false;
+      }
+      if (m != idCacheFor) {
+         ID_CACHE.clear();
+         idCacheFor = m;
+      }
+      Boolean hit = ID_CACHE.get(id);
+      if (hit == null) {
+         hit = m.contains(id.toString()) || m.contains("group:" + group(id));
+         if (ID_CACHE.size() > 4096) {
+            ID_CACHE.clear();
+         }
+         ID_CACHE.put(id, hit);
+      }
+      return hit;
    }
 
    /** Every sound the game knows: built-in ones plus resource-pack (server pack) sounds. */

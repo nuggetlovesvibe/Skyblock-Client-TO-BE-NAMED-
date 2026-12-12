@@ -342,8 +342,11 @@ public final class ProfitTracker extends Feature {
    }
 
    private int[] size(boolean preview) {
+      return size(this.lines(preview));
+   }
+
+   private static int[] size(List<Object[]> ls) {
       Font f = Minecraft.getInstance().font;
-      List<Object[]> ls = this.lines(preview);
       int w = 0;
       for (Object[] l : ls) {
          w = Math.max(w, Fonts.width(f, (String)l[0]) + Fonts.width(f, (String)l[1]) + 6);
@@ -354,12 +357,14 @@ public final class ProfitTracker extends Feature {
    private void draw(GuiGraphicsExtractor g, boolean preview) {
       Config c = c();
       Font f = Minecraft.getInstance().font;
-      int[] sz = this.size(preview);
+      // Lines are built once per draw (sorting and number formatting), not once for the size and again to draw.
+      List<Object[]> ls = this.lines(preview);
+      int[] sz = size(ls);
       if (c.background || HudStyle.wabi()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
-      for (Object[] l : this.lines(preview)) {
+      for (Object[] l : ls) {
          String label = (String)l[0];
          String value = (String)l[1];
          int color = Colors.argb((int)l[2]);
