@@ -102,7 +102,7 @@ This deploys the Worker, saves the secrets, creates the `#bot-logs` webhook, add
 - [ ] Revoke the test key (note `discord:<Six's id>`) on the dashboard if it was only a test.
 - [ ] Give staff the Moderator or Support role.
 - [ ] Drag Moderator above `testers` in Server Settings > Roles. Until then, moderators can't time out or kick testers.
-- [ ] Post the rules as a message in `#rules`.
-- [ ] Update `#how-to-claim` with the ticket steps and `/vibe key <key>`.
-- [ ] Check the Tickets v2 panels, support team and transcript channel on its dashboard. These were never reviewed.
+- [x] Post the rules as a message in `#rules` (embed from Vibe Addons Bot; old plain-text copy still there).
+- [x] Update `#how-to-claim` with the ticket steps and `/vibe key <key>` (old note by f1zz3y_ still there).
+- [ ] Edit the Tickets v2 panel in `#claim-key`: still the default "Order Support"/"Contact Sales" template with no proof-of-purchase step. Also add Support/Moderator to its Support Team and set a transcript channel. Needs the tickets.bot dashboard login.
 - [ ] Optional: turn "Set Voice Channel Status" back on for @everyone.
