@@ -226,8 +226,11 @@ public final class DpsMeter extends Feature {
    }
 
    private int[] size(boolean preview) {
+      return size(this.text(preview));
+   }
+
+   private static int[] size(String[] t) {
       Config c = c();
-      String[] t = this.text(preview);
       if (c.style == 0) {
          return Bubble.size(c.bubble, t[0], t[1]);
       }
@@ -245,7 +248,7 @@ public final class DpsMeter extends Feature {
          return;
       }
       Font f = Minecraft.getInstance().font;
-      int[] sz = this.size(preview);
+      int[] sz = size(t);
       if (c.background || HudStyle.wabi()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline);
       }

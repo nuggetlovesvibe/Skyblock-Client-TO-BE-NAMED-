@@ -60,8 +60,9 @@ public final class ItemData {
       if (l == null) {
          return List.of();
       }
-      List<String> out = new ArrayList<>();
-      for (Component c : l.styledLines()) {
+      List<Component> lines = l.styledLines();
+      List<String> out = new ArrayList<>(lines.size());
+      for (Component c : lines) {
          out.add(formatted(c));
       }
       return out;
