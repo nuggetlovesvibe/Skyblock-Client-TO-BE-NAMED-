@@ -57,7 +57,7 @@ public final class PlayerScale extends Feature {
    private volatile boolean fetching;
    private long nextFetch;
    /** Upload waiting for a player/key (e.g. settings changed from the title screen). */
-   private boolean pending;
+   private boolean pending = true;
    private Look lastSent;
    private boolean failed;
    /** Shown on the settings screen. */

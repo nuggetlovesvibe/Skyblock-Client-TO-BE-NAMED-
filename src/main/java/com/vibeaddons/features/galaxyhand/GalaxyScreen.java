@@ -62,6 +62,7 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(new Slider("Vapour speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
       this.rows.add(new Slider("Vapour opacity", 0.0, 1.0, () -> s.vaporOpacity, v -> s.vaporOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Galaxy opacity", 0.0, 1.0, () -> s.galaxyOpacity, v -> s.galaxyOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
+      this.rows.add(new Toggle("Show other players' galaxy", () -> s.showOthers, v -> s.showOthers = v));
       this.rows.add(new WhitelistRow());
    }
 
@@ -84,6 +85,7 @@ public class GalaxyScreen extends VibeScreen {
    @Override
    protected void save() {
       this.s.save();
+      GalaxySync.share();
    }
 
    @Override

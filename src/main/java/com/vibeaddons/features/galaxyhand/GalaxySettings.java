@@ -52,6 +52,8 @@ public final class GalaxySettings {
    /** Galaxy on your whole character (seen in F5), not just the hand. */
    public boolean wholeBody = false;
    public boolean bodyOutline = true;
+   /** Draw other Vibe Addons users' galaxy. */
+   public boolean showOthers = true;
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static GalaxySettings instance;
 
@@ -113,6 +115,7 @@ public final class GalaxySettings {
       this.galaxyOpacity = o.galaxyOpacity;
       this.wholeBody = o.wholeBody;
       this.bodyOutline = o.bodyOutline;
+      this.showOthers = o.showOthers;
    }
 
    public void clamp() {

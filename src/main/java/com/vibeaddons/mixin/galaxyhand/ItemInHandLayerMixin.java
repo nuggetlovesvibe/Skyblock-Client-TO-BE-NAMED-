@@ -1,6 +1,7 @@
 package com.vibeaddons.mixin.galaxyhand;
 
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
+import com.vibeaddons.features.galaxyhand.GalaxySync;
 import com.vibeaddons.features.galaxyhand.GalaxyTag;
 import com.vibeaddons.features.galaxyhand.GalaxyWhitelist;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -22,11 +23,13 @@ public class ItemInHandLayerMixin {
       argsOnly = true
    )
    private int galaxyhand$tagOwnHeldItem(int packedLight, @Local(argsOnly = true) ArmedEntityRenderState state, @Local(argsOnly = true) ItemStack stack) {
-      if (!GalaxyHandFeature.INSTANCE.isEnabled() || GalaxyWhitelist.isWhitelisted(stack)) {
+      if (!(state instanceof AvatarRenderState avatar)) {
          return packedLight;
-      } else {
-         LocalPlayer player = Minecraft.getInstance().player;
-         return player != null && state instanceof AvatarRenderState avatar && avatar.id == player.getId() ? GalaxyTag.tag(packedLight) : packedLight;
       }
+      LocalPlayer player = Minecraft.getInstance().player;
+      if (player != null && avatar.id == player.getId()) {
+         return GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.tag(packedLight) : packedLight;
+      }
+      return (GalaxySync.modeOf(avatar.id) & GalaxySync.HAND) != 0 ? GalaxyTag.tag(packedLight) : packedLight;
    }
 }
