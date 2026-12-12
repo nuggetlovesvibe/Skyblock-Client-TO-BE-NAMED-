@@ -56,7 +56,8 @@ public final class ProfitTracker extends Feature {
    public static final ProfitTracker INSTANCE = new ProfitTracker();
    private static final String ITEMS_URL = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static final Pattern SACK_LINE = Pattern.compile("^\\s*([+-])([\\d,]+) (.+?) \\(.+\\)\\s*$");
-   static final String[] PRICES = {"Bazaar instant sell", "Bazaar sell offer"};
+   static final String[] PRICES = {"Highest (NPC or market)", "Bazaar instant sell / BIN", "Bazaar sell offer / BIN", "NPC sell price"};
+   static final String[] GEM_PRICES = {"NPC (Rough & Flawed)", "NPC (all gemstones)", "Same as other items"};
 
    static final class Entry {
       final String key;
@@ -77,6 +78,7 @@ public final class ProfitTracker extends Feature {
    private long lastGain;
    private boolean paused;
    private static volatile Map<String, String> nameToId;
+   private static volatile Map<String, Double> npcPrices = Map.of();
    private static volatile boolean loadingNames;
 
    private ProfitTracker() {
@@ -199,6 +201,18 @@ public final class ProfitTracker extends Feature {
                this.add(e.getKey(), names.get(e.getKey()), e.getValue() - before);
             }
          }
+         // Items that left the inventory (compacted into enchanted items, used up, dropped) come off what was gained,
+         // so 160 Mithril turning into 1 Enchanted Mithril isn't counted twice.
+         for (Map.Entry<String, Integer> e : this.lastInv.entrySet()) {
+            int after = now.getOrDefault(e.getKey(), 0);
+            Entry g = this.gained.get(e.getKey());
+            if (after < e.getValue() && g != null) {
+               g.count = Math.max(0L, g.count - (e.getValue() - after));
+               if (g.count == 0L) {
+                  this.gained.remove(e.getKey());
+               }
+            }
+         }
       }
       this.screenWasOpen = false;
       this.lastInv = now;
@@ -270,12 +284,17 @@ public final class ProfitTracker extends Feature {
                   return;
                }
                Map<String, String> out = new HashMap<>();
+               Map<String, Double> npc = new HashMap<>();
                for (JsonElement el : new Gson().fromJson(json, JsonObject.class).getAsJsonArray("items")) {
                   JsonObject o = el.getAsJsonObject();
                   if (o.has("name") && o.has("id")) {
                      out.putIfAbsent(Skyblock.strip(o.get("name").getAsString()).toLowerCase(Locale.ROOT), o.get("id").getAsString());
                   }
+                  if (o.has("id") && o.has("npc_sell_price")) {
+                     npc.put(o.get("id").getAsString(), o.get("npc_sell_price").getAsDouble());
+                  }
                }
+               npcPrices = npc;
                nameToId = out;
             } catch (Exception e) {
                loadingNames = false;
@@ -283,6 +302,27 @@ public final class ProfitTracker extends Feature {
          });
       }
       return nameToId;
+   }
+
+   private static boolean isGem(String key) {
+      return key.endsWith("_GEM") && (key.startsWith("ROUGH_") || key.startsWith("FLAWED_") || key.startsWith("FINE_")
+         || key.startsWith("FLAWLESS_") || key.startsWith("PERFECT_"));
+   }
+
+   /** Value of one item with the chosen price source. */
+   static double price(String key) {
+      names(); // also loads NPC prices
+      Config c = c();
+      double npc = npcPrices.getOrDefault(key, 0.0);
+      if (isGem(key) && npc > 0.0 && (c.gemPrice == 1 || c.gemPrice == 0 && (key.startsWith("ROUGH_") || key.startsWith("FLAWED_")))) {
+         return npc;
+      }
+      return switch (c.priceSource) {
+         case 1 -> ItemValue.unitPrice(key, false);
+         case 2 -> ItemValue.unitPrice(key, true);
+         case 3 -> npc;
+         default -> Math.max(npc, ItemValue.unitPrice(key, false));
+      };
    }
 
    // ---------------------------------------------------------------- drawing
@@ -302,7 +342,6 @@ public final class ProfitTracker extends Feature {
    /** Lines as {label, value, colourIndex}. */
    private List<Object[]> lines(boolean preview) {
       Config c = c();
-      boolean sell = c.priceMode == 1;
       List<Entry> list = new ArrayList<>(this.gained.values());
       long active = this.activeMs;
       if (preview && list.isEmpty()) {
@@ -316,7 +355,7 @@ public final class ProfitTracker extends Feature {
       double total = 0.0;
       List<Object[]> items = new ArrayList<>();
       for (Entry e : list) {
-         double v = ItemValue.unitPrice(e.key, sell) * e.count;
+         double v = price(e.key) * e.count;
          total += v;
          items.add(new Object[]{e, v});
       }
@@ -334,7 +373,8 @@ public final class ProfitTracker extends Feature {
       }
       double hours = active / 3_600_000.0;
       out.add(new Object[]{"Total: ", coins(total), c.totalColor});
-      out.add(new Object[]{"Per hour: ", hours > 0.0 ? coins(total / hours) + "/h" : "-", c.totalColor});
+      // A rate from the first few seconds is meaningless (one drop / 2 seconds = millions per hour).
+      out.add(new Object[]{"Per hour: ", active >= 60_000L ? coins(total / hours) + "/h" : "§7after 1m", c.totalColor});
       if (c.showTime) {
          out.add(new Object[]{"Time: ", time(active), c.itemColor});
       }
@@ -388,7 +428,8 @@ public final class ProfitTracker extends Feature {
       private static Config instance;
       public boolean inventory = true;
       public boolean sacks = true;
-      public int priceMode = 0;
+      public int priceSource = 0;
+      public int gemPrice = 0;
       public int idleMinutes = 2;
       public int maxItems = 6;
       public boolean showTime = true;
@@ -434,7 +475,8 @@ public final class ProfitTracker extends Feature {
          this.rows.add(new Header("Tracking"));
          this.rows.add(new Toggle("Items in your inventory", () -> c.inventory, v -> c.inventory = v));
          this.rows.add(new Toggle("Items sent to sacks", () -> c.sacks, v -> c.sacks = v));
-         this.rows.add(new Dropdown("Bazaar price", PRICES, () -> c.priceMode, v -> c.priceMode = v));
+         this.rows.add(new Dropdown("Price", PRICES, () -> c.priceSource, v -> c.priceSource = v));
+         this.rows.add(new Dropdown("Gemstone price", GEM_PRICES, () -> c.gemPrice, v -> c.gemPrice = v));
          this.rows.add(new Slider("Pause clock after", 1.0, 15.0, 1.0, () -> c.idleMinutes, v -> c.idleMinutes = (int)Math.round(v), v -> Math.round(v) + "m idle"));
          this.rows.add(new Header("HUD"));
          this.rows.add(new Slider("Items shown", 0.0, 15.0, 1.0, () -> c.maxItems, v -> c.maxItems = (int)Math.round(v), v -> String.valueOf(Math.round(v))));

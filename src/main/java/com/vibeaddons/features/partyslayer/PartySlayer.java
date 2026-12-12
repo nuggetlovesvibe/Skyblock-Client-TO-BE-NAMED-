@@ -27,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -39,10 +40,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PartySlayer extends Feature {
    public static final PartySlayer INSTANCE = new PartySlayer();
-   private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by: (\\w{1,16})");
+   private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by:\\s*(?:\\[[^]]+]\\s*)?(\\w{1,16})");
    /** "Boss ([IVX]+)" per boss name, compiled on first use instead of on every name-tag check. */
    private static final java.util.Map<String, Pattern> TIER = new java.util.concurrent.ConcurrentHashMap<>();
-   /** extraNames split once per edit instead of once per armour stand per scan. */
+   /** extraNames split once per edit instead of once per tag per scan. */
    private static String extraSplitFor;
    private static String[] extraSplit = new String[0];
    private static final String[] BOSSES = {
@@ -65,10 +66,15 @@ public final class PartySlayer extends Feature {
 
    private final Map<Integer, Boss> bosses = new HashMap<>();
    private final Set<Integer> announced = new HashSet<>();
+   private final Set<Integer> debugged = new HashSet<>();
+   static final String[] WHOSE = {"Mine + party", "Party only", "Everyone's"};
+   static final int WHOSE_ME_AND_PARTY = 0;
+   static final int WHOSE_PARTY = 1;
+   static final int WHOSE_EVERYONE = 2;
    private final Bubble bubble = new Bubble("☠", () -> c().bubble, () -> c().bubblePos);
 
    private PartySlayer() {
-      super("partyslayer", "Party Slayer Alert", "Bubble and tracer when a party member's slayer boss spawns", Category.SLAYERS, false);
+      super("partyslayer", "Party Slayer Alert", "ESP, tracer and bubble for your and your party's slayer bosses", Category.SLAYERS, false);
    }
 
    @Override
@@ -122,14 +128,15 @@ public final class PartySlayer extends Feature {
 
    private boolean tracked(String name, String self) {
       Config c = c();
-      if (name.equalsIgnoreCase(self)) {
-         return c.includeSelf;
+      if (c.whose == WHOSE_EVERYONE) {
+         return true;
       }
-      if (c.partyMembers) {
-         for (String m : PartyTracker.MEMBERS) {
-            if (m.equalsIgnoreCase(name)) {
-               return true;
-            }
+      if (name.equalsIgnoreCase(self)) {
+         return c.whose == WHOSE_ME_AND_PARTY;
+      }
+      for (String m : PartyTracker.MEMBERS) {
+         if (m.equalsIgnoreCase(name)) {
+            return true;
          }
       }
       if (!c.extraNames.equals(extraSplitFor)) {
@@ -144,28 +151,54 @@ public final class PartySlayer extends Feature {
       return false;
    }
 
+   /** Name-tag text of an entity: armor stand names, or text displays (newer servers use those for tags). */
+   private static String tagText(Entity e) {
+      try {
+         if (e instanceof ArmorStand s && s.hasCustomName()) {
+            return Skyblock.strip(s.getName().getString());
+         }
+         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
+            return Skyblock.strip(t.textRenderState().text().getString());
+         }
+         if (e.hasCustomName() && e.isCustomNameVisible()) {
+            return Skyblock.strip(e.getCustomName().getString());
+         }
+      } catch (Throwable ignored) {
+      }
+      return null;
+   }
+
    private void scan(Minecraft mc) {
       String self = mc.player.getName().getString();
       Set<Integer> alive = new HashSet<>();
-      List<ArmorStand> stands = new ArrayList<>();
+      List<Entity> tags = new ArrayList<>();
+      List<String> texts = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (e instanceof ArmorStand s && s.hasCustomName()) {
-            stands.add(s);
+         String t = tagText(e);
+         if (t != null && !t.isEmpty()) {
+            tags.add(e);
+            texts.add(t);
          }
       }
-      for (ArmorStand s : stands) {
-         Matcher m = SPAWNED_BY.matcher(Skyblock.strip(s.getName().getString()));
+      for (int i = 0; i < tags.size(); i++) {
+         Matcher m = SPAWNED_BY.matcher(texts.get(i));
          if (!m.find()) {
             continue;
          }
+         Entity s = tags.get(i);
          String owner = m.group(1);
-         if (!this.tracked(owner, self)) {
+         boolean track = this.tracked(owner, self);
+         if (c().debug && this.debugged.add(s.getId())) {
+            mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§d[Party Slayer] §7found boss of §f" + owner
+               + (track ? " §a(tracked)" : " §c(not tracked - check \"Whose bosses\")")));
+         }
+         if (!track) {
             continue;
          }
          alive.add(s.getId());
          Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, owner));
          if (b.name == null) {
-            b.name = bossName(stands, s);
+            b.name = bossName(tags, texts, s);
          }
          if (b.mob == null || b.mob.isRemoved()) {
             b.mob = findMob(mc, s);
@@ -179,37 +212,41 @@ public final class PartySlayer extends Feature {
       if (this.announced.size() > 256) {
          this.announced.retainAll(alive);
       }
+      if (this.debugged.size() > 256) {
+         this.debugged.clear();
+      }
    }
 
    /** The boss name tag sits just above the "Spawned by" tag. */
-   private static String bossName(List<ArmorStand> stands, ArmorStand spawnedBy) {
-      for (ArmorStand o : stands) {
+   private static String bossName(List<Entity> tags, List<String> texts, Entity spawnedBy) {
+      String best = null;
+      for (int i = 0; i < tags.size(); i++) {
+         Entity o = tags.get(i);
          if (o == spawnedBy) {
             continue;
          }
          double dx = o.getX() - spawnedBy.getX();
          double dz = o.getZ() - spawnedBy.getZ();
          double dy = o.getY() - spawnedBy.getY();
-         if (dx * dx + dz * dz < 1.0 && dy > -0.2 && dy < 1.5) {
-            String n = Skyblock.strip(o.getName().getString());
+         if (dx * dx + dz * dz < 2.0 && dy > -0.5 && dy < 2.0) {
+            String n = texts.get(i);
             for (String b : BOSSES) {
-               int i = n.indexOf(b);
-               if (i >= 0) {
+               if (n.contains(b)) {
                   Matcher tier = TIER.computeIfAbsent(b, k -> Pattern.compile(Pattern.quote(k) + " ([IVX]+)")).matcher(n);
                   return tier.find() ? b + " " + tier.group(1) : b;
                }
             }
          }
       }
-      return null;
+      return best;
    }
 
    /** The boss mob itself: the nearest non-armor-stand creature just below the name tags. */
-   private static Entity findMob(Minecraft mc, ArmorStand tag) {
+   private static Entity findMob(Minecraft mc, Entity tag) {
       Entity best = null;
       double bestD = 9.0;
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof LivingEntity) || e instanceof ArmorStand || e == mc.player || e.isRemoved()) {
+         if (!(e instanceof LivingEntity) || e instanceof ArmorStand || e instanceof net.minecraft.world.entity.player.Player || e.isRemoved()) {
             continue;
          }
          double dx = e.getX() - tag.getX();
@@ -280,9 +317,10 @@ public final class PartySlayer extends Feature {
 
    public static final class Config {
       private static Config instance;
-      public boolean partyMembers = true;
+      /** 0 = mine + party, 1 = party only, 2 = everyone's. */
+      public int whose = 0;
       public String extraNames = "";
-      public boolean includeSelf = false;
+      public boolean debug = false;
       public boolean bubbleOn = true;
       public boolean sound = true;
       public boolean tracer = true;
@@ -324,9 +362,8 @@ public final class PartySlayer extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("Whose bosses"));
-         this.rows.add(new Toggle("Party members", () -> c.partyMembers, v -> c.partyMembers = v));
+         this.rows.add(new Dropdown("Whose bosses", WHOSE, () -> c.whose, v -> c.whose = v));
          this.rows.add(new TextInput("Extra names", "Name1, Name2", 200, () -> c.extraNames, v -> c.extraNames = v));
-         this.rows.add(new Toggle("Include my own bosses", () -> c.includeSelf, v -> c.includeSelf = v));
          this.rows.add(new Link("Party right now", () -> PartyTracker.MEMBERS.isEmpty() ? "none (type /p list)" : String.join(", ", PartyTracker.MEMBERS), () -> null));
          this.rows.add(new Header("Tracer"));
          this.rows.add(new Toggle("Tracer line", () -> c.tracer, v -> c.tracer = v));
@@ -342,6 +379,8 @@ public final class PartySlayer extends Feature {
             return null;
          }));
          Bubble.rows(this, this.rows, c.bubble);
+         this.rows.add(new Header("Troubleshooting"));
+         this.rows.add(new Toggle("Say in chat when a boss tag is found", () -> c.debug, v -> c.debug = v));
       }
 
       @Override
