@@ -105,6 +105,8 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.enchantcolors.EnchantColors.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.particlehider.ParticleHider.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.breaksounds.BreakSounds.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.deployables.DeployableTimer.INSTANCE);
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.ServerStats.register();
 

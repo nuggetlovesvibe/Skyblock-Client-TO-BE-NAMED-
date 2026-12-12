@@ -55,6 +55,7 @@
 		"galaxyhand.GalaxyBodyMixin",
 		"cape.CapeSkinMixin",
 		"particlehider.ParticleEngineMixin",
+		"breaksounds.SoundManagerMixin",
 		"custominventory.ScreenBackgroundMixin",
 		"custominventory.GuiBlitMixin",
 		"custominventory.ContainerLabelsMixin"
