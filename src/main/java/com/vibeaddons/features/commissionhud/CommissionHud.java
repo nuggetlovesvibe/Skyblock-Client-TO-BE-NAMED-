@@ -138,6 +138,14 @@ public final class CommissionHud extends Feature {
    private static final int LINE_GAP = 2;
 
    private static final Map<String, Float> ANIMATED_PROGRESS = new HashMap<>();
+   /** iconFor() per commission name (the regex clean-up ran every frame per cell). NO_ICON marks "no icon". */
+   private static final Map<String, Identifier> ICON_CACHE = new HashMap<>();
+   private static final Identifier NO_ICON = VibeAddons.id("commission_no_icon");
+   /** progressLabel() per value (String.format ran twice per entry per frame). */
+   private static final Map<Double, String> LABEL_CACHE = new HashMap<>();
+   /** isCommissionMenuOpen() for the last screen title seen (it ran a regex on the title several times per frame). */
+   private static Component lastTitle;
+   private static boolean lastTitleIsCommissions;
 
    /** The commissions, index-aligned with the tab widget's lines and the menu's commission items. */
    private static List<CommissionEntry> commissions = new ArrayList<>();
@@ -243,8 +251,13 @@ public final class CommissionHud extends Feature {
          int rows = c.layout == 1 ? entries.size() : (entries.size() + 1) / 2;
          return new int[]{PANEL_W, PAD + HEADER_H + rows * ROW_H + PAD / 2};
       }
+      return textSize(textLines(entries));
+   }
+
+   /** Unscaled {width, height} of a text style's lines. */
+   private static int[] textSize(List<List<Seg>> lines) {
+      CommissionHudConfig c = c();
       Font font = Minecraft.getInstance().font;
-      List<List<Seg>> lines = textLines(entries);
       int lineStep = font.lineHeight + LINE_GAP + (c.style == STYLE_BARS ? TEXT_BAR_H + LINE_GAP : 0);
       int maxWidth = 0;
       for (List<Seg> line : lines) {
@@ -339,7 +352,7 @@ public final class CommissionHud extends Feature {
       List<List<Seg>> lines = textLines(entries);
       boolean bars = c.style == STYLE_BARS;
       int lineStep = font.lineHeight + LINE_GAP + (bars ? TEXT_BAR_H + LINE_GAP : 0);
-      int[] sz = size(entries);
+      int[] sz = textSize(lines);
       int maxWidth = sz[0];
       g.pose().pushMatrix();
       if (c.background) {
@@ -430,8 +443,16 @@ public final class CommissionHud extends Feature {
    }
 
    private static Identifier iconFor(String commissionName) {
-      String key = textureKey(commissionName);
-      return key != null && ICONS.contains(key) ? VibeAddons.id("textures/gui/commissions/" + key + ".png") : null;
+      Identifier id = ICON_CACHE.get(commissionName);
+      if (id == null) {
+         String key = textureKey(commissionName);
+         id = key != null && ICONS.contains(key) ? VibeAddons.id("textures/gui/commissions/" + key + ".png") : NO_ICON;
+         if (ICON_CACHE.size() > 256) {
+            ICON_CACHE.clear();
+         }
+         ICON_CACHE.put(commissionName, id);
+      }
+      return id == NO_ICON ? null : id;
    }
 
    private static String textureKey(String commissionName) {
@@ -458,7 +479,15 @@ public final class CommissionHud extends Feature {
       if (progress >= 100.0) {
          return "DONE";
       }
-      return String.format(Locale.US, "%.1f%%", Math.floor(progress * 10.0) / 10.0);
+      String label = LABEL_CACHE.get(progress);
+      if (label == null) {
+         label = String.format(Locale.US, "%.1f%%", Math.floor(progress * 10.0) / 10.0);
+         if (LABEL_CACHE.size() > 512) {
+            LABEL_CACHE.clear();
+         }
+         LABEL_CACHE.put(progress, label);
+      }
+      return label;
    }
 
    private static int progressColor(double progress) {
@@ -599,7 +628,12 @@ public final class CommissionHud extends Feature {
       if (screen == null || screen.getTitle() == null) {
          return false;
       }
-      return FORMATTING.matcher(screen.getTitle().getString()).replaceAll("").toLowerCase(Locale.ROOT).contains("commission");
+      Component title = screen.getTitle();
+      if (title != lastTitle) {
+         lastTitleIsCommissions = FORMATTING.matcher(title.getString()).replaceAll("").toLowerCase(Locale.ROOT).contains("commission");
+         lastTitle = title;
+      }
+      return lastTitleIsCommissions;
    }
 
    /** The Filter item first (it gates the rest), then the commission items in slot order. */

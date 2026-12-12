@@ -92,16 +92,21 @@ public final class CustomScoreboard extends Feature {
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
-         int lx = liveX(c, w, size(lines)[0]);
+         int[] sz = size(lines);
+         int lx = liveX(c, w, sz[0]);
          if (c.rightAnchor && w > 0) {
             c.pos.fx = (float)lx / w; // keep the Edit GUI box where it is drawn
          }
          g.pose().translate(lx, c.pos.y(h));
          g.pose().scale(c.pos.scale, c.pos.scale);
-         draw(g, lines);
+         draw(g, lines, sz);
          g.pose().popMatrix();
       });
    }
+
+   /** Vanilla sidebar order, built once instead of every frame. */
+   private static final Comparator<PlayerScoreEntry> SIDEBAR_ORDER =
+      Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER);
 
    private static List<String> preview() {
       List<String> live = lines(Minecraft.getInstance());
@@ -121,7 +126,7 @@ public final class CustomScoreboard extends Feature {
       Config c = c();
       List<PlayerScoreEntry> entries = new ArrayList<>(sb.listPlayerScores(obj));
       entries.removeIf(PlayerScoreEntry::isHidden);
-      entries.sort(Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER));
+      entries.sort(SIDEBAR_ORDER);
       List<String> out = new ArrayList<>();
       out.add(ItemData.formatted(obj.getDisplayName()));
       int n = 0;
@@ -175,9 +180,13 @@ public final class CustomScoreboard extends Feature {
    }
 
    private static void draw(GuiGraphicsExtractor g, List<String> lines) {
+      draw(g, lines, size(lines));
+   }
+
+   /** {@code sz} is {@link #size} of these lines, when the caller already has it. */
+   private static void draw(GuiGraphicsExtractor g, List<String> lines, int[] sz) {
       Config c = c();
       Font font = Minecraft.getInstance().font;
-      int[] sz = size(lines);
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
       if (com.vibeaddons.core.hud.HudStyle.wabi()) {
          com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);

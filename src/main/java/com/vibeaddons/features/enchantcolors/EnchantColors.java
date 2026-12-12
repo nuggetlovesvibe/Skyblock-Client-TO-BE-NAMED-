@@ -44,6 +44,14 @@ public final class EnchantColors extends Feature {
    private static final Pattern ENCHANT = Pattern.compile("(?<enchant>[A-Za-z][A-Za-z '\\-]+?) (?<level>[IVXLCDM]+|\\d+)(?=,\\s*|\\)|$| [\\d,]+$)");
    private static volatile Map<String, Enchant> enchants;
    private static boolean loading;
+   private static final Map<Character, Integer> ROMAN = Map.of('I', 1, 'V', 5, 'X', 10, 'L', 50, 'C', 100, 'D', 500, 'M', 1000);
+   /**
+    * parse() result per lore line (an empty list for "no enchant"). Tooltips are rebuilt every frame while hovered, so
+    * the same lines were re-parsed each frame. Cleared when the data or the "levels as numbers" setting changes.
+    */
+   private static final Map<String, List<Segment>> PARSED = new HashMap<>();
+   private static Map<String, Enchant> parsedFor;
+   private static boolean parsedNumbers;
 
    private EnchantColors() {
       super("enchantcolors", "Enchant Colours", "Colours enchantments in item lore by how good the level is", Category.VISUAL, false);
@@ -93,7 +101,7 @@ public final class EnchantColors extends Feature {
             if (plain.isEmpty() || plain.contains("◆")) {
                continue;
             }
-            List<Segment> parsed = parse(data, plain);
+            List<Segment> parsed = parseCached(data, plain);
             if (parsed != null) {
                lines.set(i, build(parsed, i));
             }
@@ -149,6 +157,22 @@ public final class EnchantColors extends Feature {
       }
    }
 
+   private static synchronized List<Segment> parseCached(Map<String, Enchant> data, String plain) {
+      boolean numbers = c().numbers;
+      if (data != parsedFor || numbers != parsedNumbers || PARSED.size() > 1024) {
+         PARSED.clear();
+         parsedFor = data;
+         parsedNumbers = numbers;
+      }
+      List<Segment> hit = PARSED.get(plain);
+      if (hit == null) {
+         List<Segment> parsed = parse(data, plain);
+         hit = parsed == null ? List.of() : parsed;
+         PARSED.put(plain, hit);
+      }
+      return hit.isEmpty() ? null : hit;
+   }
+
    private static List<Segment> parse(Map<String, Enchant> data, String plain) {
       Matcher m = ENCHANT.matcher(plain);
       if (!m.find()) {
@@ -180,7 +204,7 @@ public final class EnchantColors extends Feature {
    }
 
    private static int roman(String s) {
-      Map<Character, Integer> v = Map.of('I', 1, 'V', 5, 'X', 10, 'L', 50, 'C', 100, 'D', 500, 'M', 1000);
+      Map<Character, Integer> v = ROMAN;
       int total = 0;
       for (int i = 0; i < s.length(); i++) {
          int cur = v.getOrDefault(s.charAt(i), 0);

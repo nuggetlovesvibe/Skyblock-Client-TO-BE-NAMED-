@@ -92,7 +92,7 @@ public final class CorpseEsp extends Feature {
          if (label == null || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
             return false;
          }
-         String s = label.getString().replaceAll("§.", "");
+         String s = com.vibeaddons.core.util.Skyblock.strip(label.getString());
          for (Type t : CORPSES.values()) {
             if (s.equals(t.name()) || s.startsWith(t.name() + " [")) {
                return true;

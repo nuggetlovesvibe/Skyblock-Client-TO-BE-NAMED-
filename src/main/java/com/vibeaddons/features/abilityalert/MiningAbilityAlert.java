@@ -66,6 +66,7 @@ public final class MiningAbilityAlert extends Feature {
       "obsidian sanctuary", "lift", "gunpowder", "pigs' learning", "diamond reserve", "corpse"
    );
    private static final List<String> MINING_ISLANDS = List.of("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Glacite", "Deep Caverns", "Gold Mine");
+   private static final List<String> MINING_ISLANDS_LOWER = MINING_ISLANDS.stream().map(s -> s.toLowerCase(Locale.ROOT)).toList();
 
    /** Vanilla tab-list ordering, so widget headers come right before their lines. */
    private static final Comparator<PlayerInfo> TAB_ORDER = Comparator
@@ -351,8 +352,9 @@ public final class MiningAbilityAlert extends Feature {
    /** Dwarven Mines (incl. Base Camp and Glacite Tunnels), Crystal Hollows and every Mineshaft. */
    private static boolean inMiningArea() {
       if (!tabIsland.isEmpty()) {
-         for (String island : MINING_ISLANDS) {
-            if (tabIsland.toLowerCase(Locale.ROOT).contains(island.toLowerCase(Locale.ROOT))) {
+         String lower = tabIsland.toLowerCase(Locale.ROOT);
+         for (String island : MINING_ISLANDS_LOWER) {
+            if (lower.contains(island)) {
                return true;
             }
          }
@@ -439,8 +441,9 @@ public final class MiningAbilityAlert extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       String[] l = this.bubbleLines(name);
-      int w = this.bubbleSize()[0];
-      int h = this.bubbleSize()[1];
+      int[] sz = this.bubbleSize();
+      int w = sz[0];
+      int h = sz[1];
       int a = Math.round(alpha * 255.0F);
       HudStyle.box(g, 0, 0, w, h, Math.round(c.opacity * alpha), c.outline);
       int accent = Theme.accent();

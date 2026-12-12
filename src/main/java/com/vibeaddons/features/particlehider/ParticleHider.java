@@ -18,6 +18,9 @@ import net.minecraft.resources.Identifier;
 public final class ParticleHider extends Feature {
    public static final ParticleHider INSTANCE = new ParticleHider();
    private static Set<String> hiddenCache;
+   /** hidden() per particle type for the current hidden set, so no id string is built for every particle spawned. */
+   private static final java.util.Map<ParticleType<?>, Boolean> TYPE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+   private static Set<String> typeCacheFor;
 
    private ParticleHider() {
       super("particlehider", "Particle Hider", "Hide all particles, or choose which ones to hide (with search)", Category.VISUAL, false);
@@ -56,8 +59,18 @@ public final class ParticleHider extends Feature {
       if (c.hideAll) {
          return true;
       }
-      Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(type);
-      return id != null && hiddenSet().contains(id.toString());
+      Set<String> set = hiddenSet();
+      if (set != typeCacheFor) {
+         TYPE_CACHE.clear();
+         typeCacheFor = set;
+      }
+      Boolean hide = TYPE_CACHE.get(type);
+      if (hide == null) {
+         Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(type);
+         hide = id != null && set.contains(id.toString());
+         TYPE_CACHE.put(type, hide);
+      }
+      return hide;
    }
 
    public static boolean hideAll() {
