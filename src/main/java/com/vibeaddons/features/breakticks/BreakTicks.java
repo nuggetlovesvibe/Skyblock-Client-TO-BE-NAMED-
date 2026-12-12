@@ -38,7 +38,9 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * Break Ticks: how many ticks the block you're looking at takes to break with your SkyBlock mining speed
- * (ticks = 30 × strength ÷ speed, at least 4, or 1 when speed ≥ 60 × strength), with a ping-adjusted number for ping gliding.
+ * (ticks = 30 × strength ÷ speed, at least 4, or 1 when speed ≥ 60 × strength), plus a swipe countdown for ping gliding:
+ * it starts the moment you start breaking (when the server starts counting) and hits 0 when the block is broken server-side,
+ * so you can move on without waiting the extra round trip (your ping) for the break to show up.
  */
 public final class BreakTicks extends Feature {
    public static final BreakTicks INSTANCE = new BreakTicks();
@@ -75,6 +77,14 @@ public final class BreakTicks extends Feature {
       }
    }
 
+   // Swipe countdown: started when you start breaking a block (the moment the server starts counting).
+   private static BlockPos countPos;
+   private static BlockState countState;
+   private static long countStart;
+   private static int countTicks;
+   private static boolean swipeSounded;
+   private static long swipeShownAt;
+
    private int tabSpeed = -1;
    private String blockName;
    private int strength;
@@ -110,6 +120,25 @@ public final class BreakTicks extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Break Ticks", () -> c().pos, def, () -> this.size(true)[0], () -> this.size(true)[1],
          g -> this.draw(g, true), () -> c().save(), this::isEnabled));
+      HudPos cdef = new HudPos();
+      cdef.copy(new Config().countPos);
+      HudLayout.register(new PosElement("Swipe Countdown", () -> c().countPos, cdef, () -> this.countSize(7)[0], () -> this.countSize(7)[1],
+         g -> this.drawCount(g, 7), () -> c().save(), () -> this.isEnabled() && c().countdown));
+      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("swipe_countdown"), (g, delta) -> {
+         Minecraft mc = Minecraft.getInstance();
+         int left = countdownLeft();
+         if (!this.isEnabled() || !c().countdown || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || left == Integer.MIN_VALUE) {
+            return;
+         }
+         Config c = c();
+         int w = mc.getWindow().getGuiScaledWidth();
+         int h = mc.getWindow().getGuiScaledHeight();
+         g.pose().pushMatrix();
+         g.pose().translate(c.countPos.x(w), c.countPos.y(h));
+         g.pose().scale(c.countPos.scale, c.countPos.scale);
+         this.drawCount(g, left);
+         g.pose().popMatrix();
+      });
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("break_ticks"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || this.blockName == null) {
@@ -132,6 +161,7 @@ public final class BreakTicks extends Feature {
          if (mc.player.tickCount % 20 == 0) {
             this.readTab(mc);
          }
+         tickCountdown(mc);
          this.blockName = null;
          HitResult hit = mc.hitResult;
          if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
@@ -147,6 +177,81 @@ public final class BreakTicks extends Feature {
             }
          }
       });
+   }
+
+   /** From the start-breaking hook: begins (or restarts) the countdown for this block. */
+   public static void onStartBreaking(BlockPos pos) {
+      Minecraft mc = Minecraft.getInstance();
+      if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || pos == null) {
+         return;
+      }
+      BlockState st = mc.level.getBlockState(pos);
+      if (pos.equals(countPos) && st == countState) {
+         return; // same block, already counting
+      }
+      Hard hd = hardness(st);
+      int t = hd == null ? -1 : ticks(hd.strength, INSTANCE.speed());
+      if (t < 0) {
+         countPos = null;
+         return;
+      }
+      countPos = pos.immutable();
+      countState = st;
+      countTicks = t;
+      countStart = System.nanoTime();
+      swipeSounded = false;
+      swipeShownAt = 0L;
+   }
+
+   public static void onStopBreaking() {
+      if (!c().keepOnRelease) {
+         countPos = null;
+      }
+   }
+
+   /** One tick in milliseconds, slowed down when the server is lagging (TPS under 20). */
+   private static double tickMs() {
+      if (!c().tpsAdjust) {
+         return 50.0;
+      }
+      float tps = ServerStats.tps();
+      if (tps <= 0.0F) {
+         return 50.0;
+      }
+      return 50.0 * 20.0 / Math.max(5.0F, Math.min(20.0F, tps));
+   }
+
+   /** Ticks left until you can swipe off, or Integer.MIN_VALUE when not counting. */
+   private static int countdownLeft() {
+      if (countPos == null) {
+         return Integer.MIN_VALUE;
+      }
+      double tickMs = tickMs();
+      double elapsed = (System.nanoTime() - countStart) / 1.0E6;
+      double leftMs = (countTicks + c().offset) * tickMs - elapsed;
+      return (int)Math.ceil(leftMs / tickMs);
+   }
+
+   private static void tickCountdown(Minecraft mc) {
+      if (countPos == null) {
+         return;
+      }
+      BlockState now = mc.level.getBlockState(countPos);
+      int left = countdownLeft();
+      if (left <= 0) {
+         if (swipeShownAt == 0L) {
+            swipeShownAt = System.currentTimeMillis();
+         }
+         if (!swipeSounded && c().swipeSound) {
+            swipeSounded = true;
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+               net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F));
+         }
+      }
+      // Stop once the block is gone, or a while after SWIPE was shown.
+      if (now != countState && left <= 0 || swipeShownAt > 0L && System.currentTimeMillis() - swipeShownAt > 600L) {
+         countPos = null;
+      }
    }
 
    private static boolean miningIsland() {
@@ -251,13 +356,40 @@ public final class BreakTicks extends Feature {
       out.add(new String[]{top, t + " ticks" + (c.showMs ? " §7(" + t * 50 + "ms)" : "")});
       if (c.showPing) {
          int ping = Math.max(0, ServerStats.ping());
-         int pingTicks = Math.round(ping / 50.0F);
-         out.add(new String[]{"Glide: ", Math.max(1, t - pingTicks) + " ticks §7(-" + pingTicks + " for " + ping + "ms)"});
+         out.add(new String[]{"Ping: ", ping + "ms §7(breaks on screen ~" + Math.round(ping / 50.0F) + " ticks after you can swipe)"});
       }
       if (c.showDetails) {
          out.add(new String[]{"", "§7" + String.format(Locale.ROOT, "%,d", str) + " strength · " + String.format(Locale.ROOT, "%,d", speed) + " speed"});
       }
       return out;
+   }
+
+   private static String countText(int left) {
+      return left <= 0 ? "SWIPE" : String.valueOf(left);
+   }
+
+   private int[] countSize(int left) {
+      Font f = Minecraft.getInstance().font;
+      int w = Math.max(Fonts.width(f, countText(left)), Fonts.width(f, "SWIPE"));
+      return new int[]{w + HudStyle.padX() * 2, HudStyle.lineBoxH() + (c().countBar ? 4 : 0)};
+   }
+
+   private void drawCount(GuiGraphicsExtractor g, int left) {
+      Config c = c();
+      Font f = Minecraft.getInstance().font;
+      int[] sz = this.countSize(left);
+      if (c.background || HudStyle.wabi()) {
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+      }
+      String t = countText(left);
+      int color = Colors.argb(left <= 0 ? c.swipeColor : c.countColor);
+      text(g, f, t, (sz[0] - Fonts.width(f, t)) / 2, HudStyle.textY(HudStyle.lineBoxH()), color, c.textShadow);
+      if (c.countBar && countTicks > 0) {
+         float done = left <= 0 ? 1.0F : 1.0F - Math.max(0, left) / (float)Math.max(1, countTicks + c.offset);
+         int bw = sz[0] - 4;
+         g.fill(2, sz[1] - 3, 2 + bw, sz[1] - 1, 0x60000000);
+         g.fill(2, sz[1] - 3, 2 + Math.round(bw * Math.max(0.0F, Math.min(1.0F, done))), sz[1] - 1, color);
+      }
    }
 
    private int[] size(boolean preview) {
@@ -308,7 +440,16 @@ public final class BreakTicks extends Feature {
       public boolean alwaysManual = false;
       public boolean showBlock = true;
       public boolean showMs = true;
-      public boolean showPing = true;
+      public boolean showPing = false;
+      public boolean countdown = true;
+      public int offset = 0;
+      public boolean tpsAdjust = true;
+      public boolean keepOnRelease = false;
+      public boolean swipeSound = false;
+      public boolean countBar = true;
+      public int countColor = 14;
+      public int swipeColor = 10;
+      public HudPos countPos = new HudPos(0.505F, 0.52F);
       public boolean showDetails = false;
       public boolean showUnknown = false;
       public int nameColor = 11;
@@ -323,6 +464,7 @@ public final class BreakTicks extends Feature {
          if (instance == null) {
             instance = JsonConfig.load("breakticks", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
+            if (instance.countPos == null) instance.countPos = new Config().countPos;
          }
          return instance;
       }
@@ -342,6 +484,15 @@ public final class BreakTicks extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
+         this.rows.add(new Header("Swipe countdown (ping glide)"));
+         this.rows.add(new Toggle("Countdown while breaking", () -> c.countdown, v -> c.countdown = v));
+         this.rows.add(new Slider("Swipe offset", -5.0, 5.0, 1.0, () -> c.offset, v -> c.offset = (int)Math.round(v), v -> (v > 0 ? "+" : "") + Math.round(v) + " ticks"));
+         this.rows.add(new Toggle("Adjust for server lag (TPS)", () -> c.tpsAdjust, v -> c.tpsAdjust = v));
+         this.rows.add(new Toggle("Keep counting after letting go", () -> c.keepOnRelease, v -> c.keepOnRelease = v));
+         this.rows.add(new Toggle("Click sound at 0", () -> c.swipeSound, v -> c.swipeSound = v));
+         this.rows.add(new Toggle("Progress bar", () -> c.countBar, v -> c.countBar = v));
+         this.rows.add(new ColorPicker("Countdown colour", () -> c.countColor, v -> c.countColor = v));
+         this.rows.add(new ColorPicker("SWIPE colour", () -> c.swipeColor, v -> c.swipeColor = v));
          this.rows.add(new Header("Mining speed"));
          this.rows.add(new Link("From tab list", () -> INSTANCE.tabSpeed > 0 ? String.format(Locale.ROOT, "%,d", INSTANCE.tabSpeed) : "not found", () -> null));
          this.rows.add(new Slider("Manual speed (0 = off)", 0.0, 15000.0, 50.0, () -> c.manualSpeed, v -> c.manualSpeed = (int)Math.round(v), v -> v <= 0 ? "Off" : String.format(Locale.ROOT, "%,d", Math.round(v))));
@@ -349,7 +500,7 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Header("Show"));
          this.rows.add(new Toggle("Block name", () -> c.showBlock, v -> c.showBlock = v));
          this.rows.add(new Toggle("Milliseconds", () -> c.showMs, v -> c.showMs = v));
-         this.rows.add(new Toggle("Ping-adjusted (glide) ticks", () -> c.showPing, v -> c.showPing = v));
+         this.rows.add(new Toggle("Ping line", () -> c.showPing, v -> c.showPing = v));
          this.rows.add(new Toggle("Strength and speed", () -> c.showDetails, v -> c.showDetails = v));
          this.rows.add(new Toggle("Unknown blocks too", () -> c.showUnknown, v -> c.showUnknown = v));
          this.rows.add(new Header("Look"));
