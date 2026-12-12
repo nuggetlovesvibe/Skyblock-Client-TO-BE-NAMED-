@@ -55,8 +55,8 @@ public final class HudMessage {
 
    private static void drawBox(GuiGraphicsExtractor g, String t, float a) {
       int tw = com.vibeaddons.core.ui.Fonts.width(font(), t);
-      com.vibeaddons.core.hud.HudStyle.box(g, tw + 10, 14, Math.round(a * 56.0F), false);
-      com.vibeaddons.core.hud.HudStyle.centered(g, font(), t, tw + 10, 14, Math.max(8, Math.round(a * 255.0F)) << 24 | 0xFFFFFF);
+      Draw.roundFill(g, 0, 0, tw + 10, 14, 3, Math.round(a * 0x90) << 24);
+      com.vibeaddons.core.ui.Fonts.text(g, font(), t, 5, 3, Math.max(8, Math.round(a * 255.0F)) << 24 | 0xFFFFFF, true);
    }
 
    public static void register() {

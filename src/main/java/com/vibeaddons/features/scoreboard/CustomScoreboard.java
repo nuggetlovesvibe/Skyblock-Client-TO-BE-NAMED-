@@ -159,15 +159,11 @@ public final class CustomScoreboard extends Feature {
       Font font = Minecraft.getInstance().font;
       int[] sz = size(lines);
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.vibeaddons.core.hud.HudStyle.wabi()) {
-         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
-      } else {
       if (c.background) {
          Draw.roundFill(g, 0, 0, sz[0], sz[1], c.radius, a << 24 | 0x0E0E12);
       }
       if (c.outline) {
          Draw.roundOutline(g, 0, 0, sz[0], sz[1], c.radius, 0x30FFFFFF);
-      }
       }
       int inner = sz[0] - PAD_X * 2;
       String title = lines.get(0);

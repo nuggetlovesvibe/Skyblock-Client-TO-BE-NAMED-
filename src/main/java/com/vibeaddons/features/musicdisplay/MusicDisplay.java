@@ -167,7 +167,7 @@ public final class MusicDisplay extends Feature {
       MusicDisplayConfig c = c();
       Font f = font();
       int h = height(c);
-      com.vibeaddons.core.hud.HudStyle.box(g, WIDTH, h, c.background, false);
+      Draw.roundFill(g, 0, 0, WIDTH, h, 4, Math.round(c.background * 2.55F) << 24);
       int x = PAD;
       if (c.showCover) {
          int cy = (h - COVER) / 2;
@@ -182,7 +182,7 @@ public final class MusicDisplay extends Feature {
       }
       int tw = WIDTH - x - PAD - 1;
       if (t == null) {
-         com.vibeaddons.core.hud.HudStyle.text(g, f, "§7" + NowPlaying.status(), x, com.vibeaddons.core.hud.HudStyle.textY(h), -1);
+         com.vibeaddons.core.ui.Fonts.text(g, f, "§7" + NowPlaying.status(), x, (h - 8) / 2, -1, true);
          return;
       }
       int content = textLines(c) * 10 + (c.showBar ? 6 : 0) + (c.showTimes ? 10 : 0);
@@ -251,7 +251,7 @@ public final class MusicDisplay extends Feature {
 
    private static void lyricsBox(GuiGraphicsExtractor g, MusicDisplayConfig c, int rows) {
       lastRows = rows;
-      com.vibeaddons.core.hud.HudStyle.box(g, LYRICS_WIDTH, lyricsHeight(c), c.lyricsBackground, false);
+      Draw.roundFill(g, 0, 0, LYRICS_WIDTH, lyricsHeight(c), 4, Math.round(c.lyricsBackground * 2.55F) << 24);
    }
 
    private static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("\\S+");
